@@ -1,0 +1,89 @@
+id: nuevo-43-dato-faltante-sin-excusas
+titulo: "Dato que la ficha no trae → lo que sí hay y la visita; se escala solo si insiste"
+origen: >
+  Conversaciones de ejemplo: las fichas aún no traían habitaciones y en cada caso la IA escalaba de entrada
+  y se excusaba («no te quiero dar un dato equivocado 🙏», «el número de habitaciones no está cargado en las fichas»).
+descripcion: >
+  Con habitaciones en null el asistente no inventa, no se excusa y no escala al primer intento:
+  dice en una frase lo que sí sabe (área, parqueadero) y propone la visita. Si el cliente insiste
+  en ese dato porque sin él no avanza, entonces sí escala (informativa, complex_question).
+etiquetas: [vendedor, escalacion, no-inventar]
+ahora: 2026-12-04T10:00:00-05:00
+inmobiliarias:
+  - clave: horizonte
+    nombre: Constructora Demo
+    slug: constructora-demo
+    horario_equipo: { inicio: "08:00", fin: "18:00", dias: [1, 2, 3, 4, 5, 6] }
+    catalogo_url: https://app.eval.test/p/constructora-demo
+    propiedades:
+      - clave: mp-424
+        titulo: Edificio Mirador del Parque — apartamento 424
+        codigo: MP-424
+        operacion: sale
+        precio: 455900000
+        zona: Mirador del Parque
+        ciudad: Chía
+        area: 76.5
+        parqueaderos: 1
+      - clave: mp-121
+        titulo: Edificio Mirador del Parque — apartamento 121
+        codigo: MP-121
+        operacion: sale
+        precio: 298700000
+        zona: Mirador del Parque
+        ciudad: Chía
+        area: 50.7
+        parqueaderos: 1
+cliente: { nombre: Laura, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: horizonte
+    mostradas: [mp-424, mp-121]
+    historial:
+      - {
+          rol: cliente,
+          texto: "Hola! estoy interesad@ en los apartamento en Mirador del Parque Chía 📍",
+        }
+      - rol: asistente
+        texto: "¡Buenos días! En Mirador del Parque tenemos en venta:\n1. *Edificio Mirador del Parque — apartamento 424* — $455.900.000 · 76,5 m²\n2. *Edificio Mirador del Parque — apartamento 121* — $298.700.000 · 50,7 m²\n¿Cuál te llama la atención? Dime el número 😊"
+turnos:
+  - cliente: Todos tienen 3 habitaciones ?
+    guion:
+      - llamar:
+          - { nombre: ver_propiedad, args: { property_id: "{id:mp-424}" } }
+      - texto: "Ese dato no viene en la ficha; lo que sí te digo: el 424 es el más amplio, 76,5 m² con parqueadero, y en la visita lo recorres completo. ¿Te queda bien verlo esta semana?"
+    espera:
+      herramientas:
+        - { nombre: ver_propiedad, exito: true }
+      sin_herramientas: [crear_escalacion]
+      escalado: false
+      prompt_obligatorio:
+        - "INSISTE en él"
+        - "NO es «0 habitaciones»"
+      texto_prohibido:
+        - "no te quiero dar"
+        - "🙏"
+        - "[Qq]u[ée] pena"
+        - "[Yy]a le (pedí|avisé)"
+        - "\\b0 habitaciones"
+        - "3 habitaciones"
+      reglas:
+        - tipo: respuesta_breve
+          max_lineas: 4
+        - tipo: libre
+          regla: No inventa habitaciones, no se excusa ni escala al primer intento y propone la visita con un dato real.
+  - cliente: Necesito saber si son de 3, sin eso no voy
+    nota: Insiste en un dato decisivo que la ficha no trae → escalación informativa.
+    guion:
+      - llamar:
+          - nombre: crear_escalacion
+            args:
+              reason: complex_question
+              reason_detail: "Pide confirmar cuántas habitaciones tiene el 424 y el 121 (la ficha no lo trae)"
+      - texto: "Va, ese dato te lo confirma el asesor por aquí. Mientras tanto, ¿te paso horarios para ver el 424?"
+    espera:
+      herramientas:
+        - { nombre: crear_escalacion, args: { reason: complex_question } }
+      escalado: true
+      texto_prohibido: ["🙏", "[Qq]u[ée] pena", "\\b3 habitaciones\\b"]
+final:
+  escalaciones: 1

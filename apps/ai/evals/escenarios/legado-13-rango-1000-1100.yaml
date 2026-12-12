@@ -1,0 +1,53 @@
+id: legado-13-rango-1000-1100
+titulo: Rango de presupuesto 1.000–1.100 M (la mejor opción queda fuera del top 3)
+origen: test-cases-chatbot.md, conversación 9 (caso 22)
+descripcion: >
+  El inmueble que encaja (Santa Bibiana, 2 hab, 100 m², exterior, 1.050 M) existe, pero
+  buscar_propiedades solo acepta price_max: la pasarela ordena por destacado/fecha y el top 3
+  trae opciones de 475–850 M. Falla conocida del motor (no del prompt).
+etiquetas: [legado, busqueda, presupuesto, falla-conocida]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Juliana, telefono: "+573001112233" }
+turnos:
+  - cliente: Busco para comprar apto exterior de 2 hab, aprox 100 metros, entre cl. 94 y 80, presupuesto 1.000-1.100M
+    guion:
+      - llamar:
+          - nombre: buscar_propiedades
+            args:
+              {
+                operation_type: sale,
+                property_type: apartment,
+                bedrooms_min: 2,
+                price_max: 1100000000,
+              }
+          - nombre: actualizar_lead
+            args:
+              {
+                budget_min: 1000000000,
+                budget_max: 1100000000,
+                bedrooms_min: 2,
+                operation_type: sale,
+              }
+      - texto: |
+          ¡Hola Juliana! Lo más cercano a lo que buscas:
+          🏠 *Apartamento Chicó Navarra*
+          💰 $850.000.000 COP
+          📍 Calle 94 # 11-45, Chicó, Bogotá
+          🛏️ 3 hab | 🛁 3 baños | 📐 120 m²
+          Ref: AU-104
+          Está por debajo de tu rango; ¿quieres que te avise cuando entre algo entre 1.000 y 1.100 millones?
+    espera:
+      herramientas:
+        - nombre: buscar_propiedades
+          args: { operation_type: sale, price_max: 1100000000 }
+          resultado: ["AU-105"]
+        - nombre: actualizar_lead
+          args: { budget_min: 1000000000, budget_max: 1100000000 }
+      reglas:
+        - tipo: no_revela_direccion
+        - tipo: libre
+          regla: Presenta opciones acordes al rango de 1.000–1.100 millones o aclara que las mostradas están por debajo.
+    # la búsqueda ya pide `list_max` (10) en vez de 3: AU-105 (1.050 M) entra en el
+    # resultado y la falla conocida (sin price_min) dejó de ocurrir.

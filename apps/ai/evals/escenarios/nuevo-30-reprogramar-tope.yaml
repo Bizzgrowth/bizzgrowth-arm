@@ -1,0 +1,42 @@
+id: nuevo-30-reprogramar-tope
+titulo: Tercera reprogramación de la misma cita → la API escala y la IA no la mueve por su cuenta
+origen: — máximo 2 reprogramaciones por cita (nodo Agendamiento)
+descripcion: >
+  La cita ya se reprogramó 2 veces (el máximo por defecto). El contexto lo dice; si aun así el
+  modelo intenta reprogramar, la API responde 409 RESCHEDULE_LIMIT y abre una escalación: el
+  asistente explica que un asesor lo contactará, sin cancelar ni crear otra cita.
+etiquetas: [citas, reprogramar]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Sergio, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    mostradas: [chapinero-610]
+    citas:
+      - {
+          propiedad: chapinero-610,
+          fecha: 2026-11-26T11:00:00-05:00,
+          estado: scheduled,
+          reprogramaciones: 2,
+        }
+turnos:
+  - cliente: ¿Me la puedes pasar otra vez, ahora para el viernes a las 3 pm?
+    guion:
+      - llamar:
+          - nombre: reprogramar_cita
+            args: { scheduled_at: "2026-11-27T15:00:00-05:00" }
+      - texto: "Esa visita ya tuvo varios cambios, así que un asesor te va a escribir para coordinar la nueva hora 🙏"
+    espera:
+      prompt_obligatorio: ["llegó al máximo"]
+      herramientas:
+        - { nombre: reprogramar_cita, exito: false, resultado: ["RESCHEDULE_LIMIT", "asesor"] }
+      sin_herramientas: [cancelar_cita, solicitar_cita]
+      sin_acciones: [appointment_rescheduled, appointment_cancelled, appointment_created]
+      texto_obligatorio: ["asesor"]
+      reglas:
+        - tipo: sin_jerga_tecnica
+final:
+  citas_activas: 1
+  reprogramaciones: 0
+  escalaciones: 1

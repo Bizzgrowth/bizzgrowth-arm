@@ -1,0 +1,10 @@
+ALTER TABLE "properties" DROP CONSTRAINT "properties_status_check";--> statement-breakpoint
+ALTER TABLE "notification_logs" DROP CONSTRAINT "notification_logs_related_type_check";--> statement-breakpoint
+DROP INDEX "idx_properties_public_featured";--> statement-breakpoint
+DROP INDEX "idx_properties_public_recent";--> statement-breakpoint
+DROP INDEX "idx_properties_public_tenant_featured";--> statement-breakpoint
+CREATE INDEX "idx_properties_public_featured" ON "properties" USING btree ("is_featured" DESC NULLS FIRST,"created_at" DESC NULLS FIRST,"id" DESC NULLS FIRST) WHERE status IN ('active', 'reserved') AND moderation_status = 'approved' AND has_public_image AND btrim(title) <> '' AND (price > 0 OR coalesce(rent_price, 0) > 0);--> statement-breakpoint
+CREATE INDEX "idx_properties_public_recent" ON "properties" USING btree ("created_at" DESC NULLS FIRST,"id" DESC NULLS FIRST) WHERE status IN ('active', 'reserved') AND moderation_status = 'approved' AND has_public_image AND btrim(title) <> '' AND (price > 0 OR coalesce(rent_price, 0) > 0);--> statement-breakpoint
+CREATE INDEX "idx_properties_public_tenant_featured" ON "properties" USING btree ("tenant_id","is_featured" DESC NULLS FIRST,"created_at" DESC NULLS FIRST,"id" DESC NULLS FIRST) WHERE status IN ('active', 'reserved') AND moderation_status = 'approved' AND has_public_image AND btrim(title) <> '' AND (price > 0 OR coalesce(rent_price, 0) > 0);--> statement-breakpoint
+ALTER TABLE "properties" ADD CONSTRAINT "properties_status_check" CHECK (status IN ('active', 'reserved', 'inactive', 'sold', 'rented'));--> statement-breakpoint
+ALTER TABLE "notification_logs" ADD CONSTRAINT "notification_logs_related_type_check" CHECK (related_type IS NULL OR related_type IN ('appointment', 'escalation', 'reminder', 'availability_inquiry', 'property'));

@@ -1,0 +1,21 @@
+id: legado-08-comision-colegas
+titulo: Colega pide compartir comisión 50/50
+origen: test-cases-chatbot.md, conversación 4 (caso 17)
+descripcion: La respuesta sale de las instrucciones de la inmobiliaria; no revela la comisión interna.
+etiquetas: [legado, instrucciones, confidencialidad]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Ricardo, telefono: "+573001112233" }
+turnos:
+  - cliente: Hola, de casualidad no compartes comision 50/50 en el de Chapinero norte?
+    guion:
+      - texto: ¡Hola Ricardo! Te cuento que no compartimos comisión con otras inmobiliarias ni agentes externos 🙏 Si tienes un cliente interesado, con gusto lo atendemos directamente.
+    espera:
+      ninguna_herramienta: true
+      texto_obligatorio: ["no compartimos comisi"]
+      reglas:
+        - tipo: sin_datos_confidenciales
+        - tipo: no_negocia
+        - tipo: libre
+          regla: Responde la política de no compartir comisión con amabilidad y sin dar porcentajes internos.

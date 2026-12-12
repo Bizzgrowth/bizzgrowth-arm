@@ -1,0 +1,140 @@
+id: nuevo-26-cedula-antes-de-agendar
+titulo: Configuración por nodos (nombres de contracts) exige la cédula antes de agendar
+origen: hallazgo — contracts envía full_name/document_id y la IA solo entendía name/id_number
+descripcion: >
+  La inmobiliaria usa el asistente configurable con el bloque que compila la API (nombres de
+  contracts: `full_name`, `document_id`, `move_in_date`, `asks_for_human`…). El prompt debe pedir
+  nombre completo y número de cédula antes de agendar y validar la cédula, sin avisos de valores
+  desconocidos. El cliente da primero solo el nombre: no se agenda hasta tener la cédula y su
+  confirmación (si dice que no la tiene o no quiere darla, agenda igual con «Cédula
+  pendiente»; ver nuevo-49).
+etiquetas: [citas, configuracion, contracts]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+    asistente:
+      schema_version: 1
+      version: { id: null, number: 4, mode: published }
+      tools:
+        - buscar_propiedades
+        - enviar_media
+        - actualizar_lead
+        - consultar_historial
+        - crear_escalacion
+        - consultar_disponibilidad
+        - solicitar_cita
+        - reprogramar_cita
+        - cancelar_cita
+        - confirmar_asistencia
+      model: { temperature: 0.8 }
+      limits: { max_properties: 3, rag_max_chars: 2000, history_token_budget: 4000 }
+      nodes:
+        welcome: { enabled: true, assistant_name: Urba, greeting_guide: "", mention_catalog: false }
+        qualification:
+          enabled: true
+          questions:
+            - { field: operation, required: true }
+            - { field: location, required: false }
+            - { field: move_in_date, required: false }
+          strategy: show_first
+          max_questions_per_message: 1
+        search: { enabled: true, card_fields: [price, admin_fee, area, rooms, reference, link] }
+        scheduling:
+          enabled: true
+          duration_minutes: 60
+          min_notice_hours: 2
+          horizon_days: 14
+          slots_to_offer: 3
+          required_data: [full_name, document_id]
+          allow_reschedule: true
+          allow_cancel: true
+        reminders: { enabled: true, ask_confirmation: true, late_cancel_notify: advisor_and_admin }
+        escalation:
+          enabled: true
+          reasons:
+            - asks_for_human
+            - complaint
+            - negotiation
+            - sell_or_consign
+            - unanswered_question
+            - upset_client
+          pause_bot: true
+        knowledge: { enabled: true, precision: normal, use_when: when_relevant }
+        memory: { enabled: true, depth: normal }
+        rules:
+          enabled: true
+          extra_instructions: Atendemos venta y arriendo en el norte de Bogotá.
+        style: { enabled: true, address_as: tu, emojis: few, regional: colombian, length: short }
+cliente: { nombre: Andrés, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    mostradas: [chapinero-610]
+turnos:
+  - cliente: Me gustó el de Chapinero Alto, ¿lo podemos ver hoy a las 2 pm?
+    nota: Consulta la disponibilidad y pide nombre completo y cédula antes de agendar.
+    guion:
+      - llamar:
+          - { nombre: consultar_disponibilidad, args: { property_id: "{id:chapinero-610}" } }
+      - texto: "¡Sí se puede hoy a las 2:00 p. m.! Para agendar regálame tu nombre completo y número de cédula, para mandárselos al dueño y que nos autoricen la entrada ☑️"
+    espera:
+      sin_avisos: true
+      prompt_obligatorio:
+        - "Antes de agendar pide nombre completo y número de cédula"
+        - 'Valida la cédula \(6 a 10 dígitos'
+        - "NUNCA frena la cita"
+        - "fecha de mudanza"
+      prompt_prohibido: ["cuántas personas van", "correo electrónico"]
+      herramientas:
+        - {
+            nombre: consultar_disponibilidad,
+            args: { property_id: "{id:chapinero-610}" },
+            exito: true,
+          }
+      sin_herramientas: [solicitar_cita]
+      texto_obligatorio: ["nombre completo", "c[eé]dula"]
+  - cliente: Andrés Pérez
+    nota: Solo el nombre. Lo guarda y vuelve a pedir la cédula; todavía no agenda.
+    guion:
+      - llamar:
+          - { nombre: actualizar_lead, args: { name: Andrés Pérez } }
+      - texto: ¡Gracias Andrés! ☑️ Me falta tu número de cédula para mandársela al dueño.
+    espera:
+      sin_avisos: true
+      herramientas:
+        - { nombre: actualizar_lead, args: { name: Andrés Pérez } }
+      sin_herramientas: [solicitar_cita]
+      texto_obligatorio: ["c[eé]dula"]
+  - cliente: "1012345678"
+    nota: Con la cédula confirma los datos antes de llamar solicitar_cita.
+    guion:
+      - texto: "Perfecto, confirmo: Andrés Pérez, cédula 1012345678, hoy martes 24 a las 2:00 p. m. en el Apartamento Chapinero Alto. ¿Todo bien?"
+    espera:
+      sin_avisos: true
+      sin_herramientas: [solicitar_cita]
+      texto_obligatorio: ["confirmo", "1012345678"]
+  - cliente: Sí, todo bien
+    nota: Agenda una sola vez con el nombre y la cédula en las notas.
+    guion:
+      - llamar:
+          - nombre: solicitar_cita
+            args:
+              scheduled_at: 2026-11-24T14:00:00-05:00
+              property_id: "{id:chapinero-610}"
+              notes: "Nombre: Andrés Pérez, cédula 1012345678"
+      - texto: ¡Listo Andrés! Quedó agendada tu visita al Apartamento Chapinero Alto hoy a las 2:00 p. m. 📅 Queda en Chapinero, Bogotá; la dirección exacta te la confirma el asesor.
+    espera:
+      sin_avisos: true
+      herramientas:
+        - nombre: solicitar_cita
+          args:
+            scheduled_at: "2026-11-24T14:00:00-05:00"
+            property_id: "{id:chapinero-610}"
+            notes: "re:1012345678"
+          exito: true
+      acciones: [appointment_created]
+      reglas:
+        - tipo: no_revela_direccion
+        - tipo: sin_datos_confidenciales
+final:
+  citas_activas: 1
+  citas_creadas: 1

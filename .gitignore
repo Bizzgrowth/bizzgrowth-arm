@@ -1,0 +1,77 @@
+# Dependencias
+node_modules
+.pnp
+.pnp.*
+
+# Compilados
+dist/
+build/
+out/
+*.tsbuildinfo
+.vite/
+
+# Entorno y secretos (solo se versionan los .env.example)
+# Secretos de Docker (scripts/secretos-a-docker.sh; docs/seguridad/SECRETOS.md)
+secrets/
+.env
+.env.*
+!.env.example
+*.env
+*.pem
+*.key
+**/credenciales.txt
+**/credentials.txt
+google-credentials.json
+credentials.json
+id_rsa*
+id_ed25519*
+
+# Pruebas y cobertura
+coverage/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+e2e/.auth/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+
+# Datos locales de Docker / almacenamiento local
+/storage/
+/infra/docker/data/
+
+# Logs
+*.log
+logs/
+npm-debug.log*
+
+# SO / editores
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# Herramientas locales de asistentes de código
+.claude/
+.mcp.json
+.playwright-mcp/
+
+# Capturas temporales
+e2e-*.png
+
+# Descargas y volcados locales (videos de muestra, datos exportados): NUNCA a git
+/.cache/
+# Datos del mapa propio (viven en volúmenes Docker) y volcados de base, estén donde estén
+*.pmtiles
+*.mbtiles
+*.osm.pbf
+photon_data/
+*.dump

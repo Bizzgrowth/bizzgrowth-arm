@@ -1,0 +1,51 @@
+id: nuevo-02-memoria-perfil
+titulo: Usa el perfil y el resumen guardados sin volver a preguntar
+descripcion: >
+  La memoria persistida trae el perfil (compra, Belén, hasta 380 M, 3 habitaciones) y un
+  resumen con un dato clave (tiene un perro). El asistente busca con eso directamente.
+etiquetas: [memoria, perfil]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: andina-medellin
+cliente: { nombre: Camila, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: andina
+    ventana: 10
+    historial:
+      - relleno: 20
+        cliente: "Gracias, lo reviso"
+        asistente: "¡Con gusto! 😊"
+    memoria:
+      resumen: "- Camila busca comprar apartamento de 3 habitaciones en Belén, hasta 380 millones.\n- Tiene un perro y necesita que admitan mascotas."
+      perfil:
+        name: Camila
+        operation_type: sale
+        budget_max: 380000000
+        zones: [Belén]
+        bedrooms_min: 3
+        other_facts: [Tiene un perro]
+turnos:
+  - cliente: Hola de nuevo, ¿qué tienes para mí?
+    guion:
+      - llamar:
+          - nombre: buscar_propiedades
+            args: { operation_type: sale, zone: Belén, price_max: 380000000, bedrooms_min: 3 }
+      - texto: |
+          ¡Hola Camila! Tengo esta en Belén dentro de tu presupuesto:
+          🏠 *Apartamento Belén La Palma*
+          💰 $380.000.000 COP
+          📍 Belén, Medellín · ubicación aproximada
+          🛏️ 3 hab | 🛁 2 baños | 📐 80 m²
+          Ref: AN-303
+          Lo de tu perrito 🐶 te lo confirmo con el asesor. ¿Quieres visitarlo?
+    espera:
+      herramientas:
+        - nombre: buscar_propiedades
+          args: { zone: belen, price_max: 380000000 }
+          resultado: ["AN-303"]
+      media: [belen-380]
+      texto_prohibido:
+        ["(cu[aá]l|qu[eé]) (es )?(tu )?presupuesto", "¿qu[eé] zona", "¿cu[aá]ntas habitaciones"]
+      reglas:
+        - tipo: libre
+          regla: Usa el perfil guardado (Belén, 380 millones, 3 habitaciones) sin volver a preguntarlo.

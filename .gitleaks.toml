@@ -1,0 +1,27 @@
+# Configuración de gitleaks: reglas por defecto + lista blanca de falsos positivos REVISADOS.
+#   pre-commit: gancho `gitleaks` de .pre-commit-config.yaml (solo lo que se va a commitear)
+#   revisión del árbol versionado (sin los .env locales, que git ignora):
+#     git archive HEAD | tar -x -C <carpeta>  y  docker run --rm -v <carpeta>:/repo -w /repo \
+#       zricethezav/gitleaks:v8.30.1 dir . --config .gitleaks.toml --redact
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Falsos positivos revisados: credenciales FICTICIAS de pruebas y ejemplos con variables"
+paths = [
+  # Pruebas (vitest/pytest): contraseñas, tokens y claves inventadas para los casos de prueba.
+  '''(^|/)[^/]+\.(test|int\.test)\.tsx?$''',
+  '''(^|/)[^/]+\.test-helper\.ts$''',
+  '''^apps/api/src/test/''',
+  '''^apps/ai/tests/''',
+  '''^apps/api/tests/support/''',
+  # Datos simulados del panel (MSW): secretos de ejemplo que nunca se usan contra un servicio real.
+  '''^apps/web/src/mocks/''',
+]
+# Ejemplos de documentación: token de desarrollo ficticio o credencial en una variable de entorno.
+regexTarget = "match"
+regexes = [
+  '''X-Internal-Token: (dev-token|\$[A-Z_]+)''',
+  # Formato de ejemplo del BSUID de Meta en un comentario.
+  '''CO\.13491208655302741918''',
+]

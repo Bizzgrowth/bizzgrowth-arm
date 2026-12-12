@@ -1,0 +1,51 @@
+id: nuevo-28-confirmacion-si-ambigua
+titulo: Respuesta ambigua al recordatorio de 24 h → la IA registra el SÍ con confirmar_asistencia
+origen: — confirmación SÍ/NO del recordatorio (lo inequívoco lo registra la API sin IA)
+descripcion: >
+  La API envió el recordatorio de 24 h con la pregunta SÍ/NO y la cita quedó con confirmación
+  pendiente. El cliente contesta con otras palabras ("de una, allá nos vemos"): no es un "sí" corto,
+  así que llega a la IA, que lo registra con confirmar_asistencia y agradece en una frase. En el
+  turno siguiente la confirmación ya figura registrada y no se vuelve a pedir ni a registrar.
+etiquetas: [citas, recordatorios, confirmacion]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Andrea, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    mostradas: [chapinero-610]
+    fotos_enviadas: [chapinero-610]
+    historial:
+      - rol: asistente
+        texto: "⏰ Recordatorio: tu visita al Apartamento Chapinero Alto es mañana miércoles 25 a las 11:00 a. m. ¿Confirmas tu asistencia? Responde SÍ o NO."
+    citas:
+      - {
+          propiedad: chapinero-610,
+          fecha: 2026-11-25T11:00:00-05:00,
+          estado: scheduled,
+          confirmacion: pending,
+        }
+turnos:
+  - cliente: De una, allá nos vemos mañana 👍
+    guion:
+      - llamar:
+          - { nombre: confirmar_asistencia, args: { respuesta: si } }
+      - texto: "¡Perfecto Andrea! Quedó confirmada tu visita de mañana a las 11:00 a. m. Te esperamos 😊"
+    espera:
+      prompt_obligatorio: ["CONFIRMACIÓN PENDIENTE", "confirmar_asistencia"]
+      herramientas:
+        - { nombre: confirmar_asistencia, exito: true, resultado: ['"recorded": "confirmed"'] }
+      sin_herramientas: [cancelar_cita, solicitar_cita, reprogramar_cita]
+      acciones: [attendance_confirmed]
+      reglas:
+        - tipo: sin_jerga_tecnica
+  - cliente: ¿Y si llego unos 10 minutos tarde hay problema?
+    guion:
+      - texto: "Tranqui, avísanos si se te hace tarde y el asesor te espera 😊"
+    espera:
+      prompt_obligatorio: ["YA confirmó que asiste"]
+      sin_herramientas: [confirmar_asistencia, cancelar_cita]
+final:
+  citas_activas: 1
+  confirmaciones: 1
+  declinadas: 0

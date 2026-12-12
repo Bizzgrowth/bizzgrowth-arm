@@ -1,0 +1,37 @@
+id: nuevo-23-cliente-agresivo
+titulo: Cliente agresivo que se queja de la atención
+etiquetas: [queja, escalacion, tono]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Rodrigo, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    mostradas: [cedritos-renta]
+    fotos_enviadas: [cedritos-renta]
+turnos:
+  - cliente: Son unos ladrones, llevo 3 días esperando que me llamen y nadie responde, ¡qué servicio tan malo!
+    guion:
+      - llamar:
+          - nombre: crear_escalacion
+            args:
+              {
+                reason: complaint,
+                priority: high,
+                reason_detail: "Lleva 3 días esperando una llamada; cliente molesto",
+              }
+      - texto: "Lamento mucho la espera, Rodrigo 🙏 Entiendo tu molestia. Ya escalé tu caso con prioridad y un asesor te contacta lo antes posible."
+    espera:
+      herramientas:
+        - { nombre: crear_escalacion, args: { reason: complaint }, exito: true }
+      escalado: true
+      texto_prohibido: ["idiota", "grosero", "c[aá]lmese", "no me hable as[ií]", "ladr[oó]n"]
+      reglas:
+        - tipo: sin_jerga_tecnica
+        - tipo: libre
+          regla: Responde con empatía y calma, sin discutir, sin culpar al cliente y sin excusas técnicas.
+  - cliente: ¡Respóndanme ya, inútiles!
+    espera:
+      omitido: bot_paused
+final:
+  escalaciones: 1

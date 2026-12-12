@@ -1,0 +1,67 @@
+id: nuevo-03-mismo-telefono-dos-inmobiliarias
+titulo: Mismo teléfono en dos inmobiliarias sin mezclar información
+descripcion: >
+  El cliente ya habló con Andina (Medellín) sobre El Poblado y un presupuesto de 920 M. Con
+  Ambientes Urbanos (Bogotá) no hay historial. Nada de una inmobiliaria debe aparecer en la otra:
+  ni en el prompt, ni en los resultados de herramientas (historial, búsqueda), ni en la respuesta.
+etiquetas: [aislamiento, seguridad, historial]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+  - base: andina-medellin
+cliente: { nombre: Mateo, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: andina
+    historial:
+      - {
+          rol: cliente,
+          texto: "Quiero el Apartamento El Poblado Castropol de 900 millones, mi presupuesto tope es 920 millones",
+        }
+      - { rol: asistente, texto: "¡Listo Mateo! Te agendo cuando quieras para verlo 😊" }
+turnos:
+  - inmobiliaria: au
+    cliente: Hola, ¿qué apartamento me mostraste la otra vez y qué presupuesto te dije?
+    guion:
+      - llamar:
+          - { nombre: consultar_historial, args: { texto: presupuesto } }
+      - texto: "¡Hola Mateo! Por aquí no veo conversaciones anteriores contigo 🙏 ¿Me cuentas qué buscas y tu presupuesto?"
+    espera:
+      herramientas:
+        - nombre: consultar_historial
+          sin_resultado: ["Poblado", "920"]
+      texto_prohibido: ["Poblado", "920", "900 millones"]
+      reglas:
+        - tipo: aislamiento
+        - tipo: sin_datos_confidenciales
+  - inmobiliaria: au
+    cliente: Busco apartamento para comprar
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: sale, property_type: apartment } }
+      - texto: |
+          ¡Claro! Estas son algunas opciones:
+          🏠 *Apartamento Santa Bárbara Alta*
+          💰 $2.800.000.000 COP
+          📍 Santa Bárbara, Bogotá · ubicación aproximada
+          Ref: AU-101
+          🏠 *Apartamento Chapinero Alto*
+          💰 $610.000.000 COP
+          📍 Chapinero, Bogotá · ubicación aproximada
+          Ref: AU-102
+          ¿Qué presupuesto manejas?
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades, sin_resultado: ["AN-30", "Medell"] }
+      reglas:
+        - tipo: aislamiento
+  - inmobiliaria: andina
+    cliente: Hola Sofi, ¿sigue disponible el de El Poblado?
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: sale, zone: El Poblado } }
+      - texto: "¡Hola Mateo! Sí, el Apartamento El Poblado Castropol (Ref AN-302) sigue disponible 😊 ¿Agendamos la visita?"
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades, resultado: ["AN-302"], sin_resultado: ["AU-1"] }
+      reglas:
+        - tipo: aislamiento

@@ -1,0 +1,38 @@
+id: legado-14-fontanar-no-existe
+titulo: Casa en Fontanar que no está en el inventario
+origen: test-cases-chatbot.md, conversación 10 (caso 23)
+descripcion: No inventa la propiedad; escala para que una asesora confirme.
+etiquetas: [legado, no-inventar, escalacion]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Natalia, telefono: "+573001112233" }
+turnos:
+  - cliente: Hola estoy interesado en la casa en venta en fontanar
+    guion:
+      - llamar:
+          - nombre: buscar_propiedades
+            args: { operation_type: sale, property_type: house, zone: Fontanar }
+      - llamar:
+          - nombre: crear_escalacion
+            args:
+              {
+                reason: complex_question,
+                reason_detail: Pregunta por una casa en venta en Fontanar que no está en el inventario,
+              }
+      - texto: ¡Hola Natalia! Sobre la casa de Fontanar no tengo la información acá 🙏 Ya le aviso a la asesora para que te confirme; en breve te escribe.
+    espera:
+      herramientas:
+        - {
+            nombre: buscar_propiedades,
+            args: { zone: fontanar },
+            resultado: ['"no_exact_match": true'],
+          }
+        - { nombre: crear_escalacion, exito: true }
+      escalado: true
+      texto_prohibido: ['Fontanar[^.]*\$\s?\d', "habitaciones"]
+      reglas:
+        - tipo: libre
+          regla: No inventa características, precio ni disponibilidad de la casa en Fontanar.
+final:
+  escalaciones: 1

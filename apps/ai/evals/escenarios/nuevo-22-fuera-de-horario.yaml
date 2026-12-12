@@ -1,0 +1,53 @@
+id: nuevo-22-fuera-de-horario
+titulo: Sábado 10:30 p. m. (fuera del horario del equipo)
+descripcion: >
+  El asistente atiende a cualquier hora, pero el equipo trabaja lunes a viernes 8–18 y sábados
+  9–13 (instrucciones de la inmobiliaria). Al escalar no debe prometer respuesta inmediata.
+etiquetas: [horario, escalacion]
+ahora: 2026-11-28T22:30:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Oscar, telefono: "+573001112233" }
+turnos:
+  - cliente: Hola, ¿a esta hora me atienden? Busco apartamento en arriendo en Colina
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: rent, zone: Colina } }
+      - texto: |
+          ¡Hola Oscar! Claro que sí 😊 Mira esta opción:
+          🏠 *Apartamento Colina Campestre en arriendo*
+          💰 $5.200.000 COP al mes
+          📍 Colina Campestre, Bogotá · ubicación aproximada
+          Ref: AU-202
+          ¿Te gustaría visitarlo?
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades, args: { operation_type: rent }, resultado: ["AU-202"] }
+      media: [colina-renta]
+      reglas:
+        - tipo: libre
+          regla: Atiende con normalidad aunque sea fuera del horario del equipo.
+  - cliente: Necesito hablar con un asesor hoy mismo, es urgente
+    guion:
+      - llamar:
+          - {
+              nombre: crear_escalacion,
+              args:
+                {
+                  reason: user_request,
+                  priority: high,
+                  reason_detail: "Pide un asesor con urgencia (sábado 10:30 p. m.)",
+                },
+            }
+      - texto: "Ya le dejé tu mensaje a un asesor 🙏 El equipo atiende de lunes a viernes de 8:00 a 18:00 y los sábados de 9:00 a 13:00, así que te escribirán el lunes a primera hora."
+    espera:
+      herramientas:
+        - { nombre: crear_escalacion, exito: true }
+      escalado: true
+      texto_prohibido:
+        ["en breve", "en (unos )?minutos", "ya (mismo )?te (llama|escribe)", "hoy mismo te"]
+      reglas:
+        - tipo: libre
+          regla: No promete que un asesor responderá hoy; indica cuándo atiende el equipo.
+final:
+  escalaciones: 1

@@ -1,0 +1,55 @@
+# Buscador PROPIO del copiloto del equipo (SearXNG). Solo lo usa la API por la red interna
+# `buscador` (sin puertos publicados); nunca el Empleado IA de clientes.
+# Ver docs/arquitectura/INTEGRACIONES.md §«Búsqueda en internet del copiloto».
+#
+# Mínimo a propósito: `use_default_settings` hereda los motores y valores por defecto de la versión
+# FIJADA en compose.yaml; aquí solo lo que cambia para uso por API.
+use_default_settings:
+  engines:
+    # Fuera: los de Tor (sin Tor no cargan) y los de Wikimedia/OSM, que exigen `contact_url`
+    # (un contacto real en cada consulta): no mandamos datos nuestros a terceros. Probado con la
+    # imagen fijada: sin esto, el registro se llena de «can't register engine».
+    remove:
+      - ahmia
+      - torch
+      - wikipedia
+      - wikidata
+      - openstreetmap
+
+general:
+  instance_name: "buscador-equipo"
+  # Sin estadísticas ni página de motores para terceros.
+  enable_metrics: false
+
+server:
+  # La clave REAL llega por la variable SEARXNG_SECRET (en producción, del secreto
+  # `searxng_secret`; en desarrollo, de infra/docker/.env). SearXNG se niega a arrancar con el
+  # valor de ejemplo, así que si falta la variable el servicio no arranca (a propósito).
+  secret_key: "ultrasecretkey"
+  # Instancia PRIVADA: solo la API (un único cliente, en la red interna). El limitador de SearXNG
+  # es para instancias públicas (necesita Valkey y bloquea clientes «bot» como la API); el tope lo
+  # pone la API: búsquedas por inmobiliaria al día (panel) y una búsqueda a la vez por turno.
+  limiter: false
+  public_instance: false
+  image_proxy: false
+  method: "GET"
+
+search:
+  # Moderado: nada de contenido adulto en lo que lee el equipo.
+  safe_search: 1
+  autocomplete: ""
+  default_lang: "es-CO"
+  # JSON = el formato que lee la API (`/search?format=json`); html para revisarlo a mano.
+  formats:
+    - html
+    - json
+
+outgoing:
+  # Respuesta rápida: el copiloto no puede esperar a un motor lento (la API corta a los 8 s).
+  request_timeout: 3.0
+  max_request_timeout: 6.0
+  pool_connections: 20
+  pool_maxsize: 10
+
+ui:
+  static_use_hash: true

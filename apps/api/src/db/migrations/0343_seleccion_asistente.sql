@@ -1,0 +1,1 @@
+ALTER TABLE "properties" ADD COLUMN "assistant_media" text[] DEFAULT '{}'::text[] NOT NULL;

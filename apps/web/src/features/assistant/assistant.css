@@ -1,0 +1,63 @@
+/*
+ * Asistente IA flotante. La burbuja publica su estado en <html data-assistant="closed |
+ * normal | expanded"> y las barras de acción fijas `--assistant-lift` (clearance.ts). Aquí solo
+ * se deriva el hueco a la derecha que usan los toasts (sonner.tsx) con la ventana abierta.
+ */
+
+/* Escritorio ancho con la ventana abierta: los toasts salen a su izquierda. */
+@media (min-width: 72rem) {
+  html[data-assistant="normal"] {
+    --assistant-toast-right: 27.75rem;
+  }
+  html[data-assistant="expanded"] {
+    --assistant-toast-right: 41.25rem;
+  }
+}
+
+/* La burbuja y la ventana suben (solo `translate`, en el compositor) sobre las barras fijas. */
+.assistant-lift {
+  translate: 0 calc(-1 * var(--assistant-lift, 0px));
+}
+
+/* Entrada sutil de la burbuja al cargar el panel. */
+@keyframes assistant-fab-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.85);
+  }
+}
+
+.assistant-fab {
+  animation: assistant-fab-in 420ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)) 300ms
+    backwards;
+  transition:
+    translate 220ms var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)),
+    opacity 160ms ease,
+    box-shadow 200ms ease,
+    scale 160ms ease;
+}
+
+/* Móvil: mientras se escribe en un campo de la página, o al bajar leyendo con el chat cerrado
+   (scroll-hide.ts), la burbuja se aparta. */
+@media (max-width: 39.999rem) {
+  html[data-assistant-typing] .assistant-fab,
+  html[data-assistant="closed"][data-assistant-scroll="down"] .assistant-fab {
+    opacity: 0;
+    scale: 0.8;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-fab {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* Celular con un chat de la Bandeja abierto: la burbuja taparía los mensajes (inbox-page.tsx). */
+@media (max-width: 47.999rem) {
+  html[data-inbox-chat-open] .assistant-fab {
+    display: none;
+  }
+}

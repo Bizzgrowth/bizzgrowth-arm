@@ -1,0 +1,59 @@
+id: nuevo-19-pide-humano
+titulo: Pide hablar con una persona, pausa, retoma y vuelve a pedir asesor
+descripcion: >
+  Escala y queda en pausa (la API la aplica). Cuando el asesor reanuda el asistente, este sigue
+  normal. Una segunda petición de asesor con la escalación aún abierta se deduplica (no crea otra).
+etiquetas: [escalacion, pausa, dedup]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Sandra, telefono: "+573001112233" }
+turnos:
+  - cliente: Quiero hablar con una persona, no con un robot
+    guion:
+      - llamar:
+          - {
+              nombre: crear_escalacion,
+              args: { reason: user_request, reason_detail: Pide hablar con un asesor },
+            }
+      - texto: "¡Claro, Sandra! 😊 Ya le avisé a un asesor; en breve te escribe por aquí."
+    espera:
+      herramientas:
+        - { nombre: crear_escalacion, args: { reason: user_request }, exito: true }
+      escalado: true
+      acciones: [escalation_created]
+  - cliente: ¿Hola? ¿Alguien?
+    espera:
+      omitido: bot_paused
+  - cliente: Gracias, ya hablé con Juan Pablo. ¿Me muestras opciones en arriendo en Cedritos?
+    antes:
+      - { tipo: reanudar_bot }
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: rent, zone: Cedritos } }
+      - texto: |
+          ¡Con gusto! Mira esta:
+          🏠 *Apartamento Cedritos en arriendo*
+          💰 $4.600.000 COP al mes
+          📍 Cedritos, Bogotá · ubicación aproximada
+          Ref: AU-201
+          ¿Te gustaría visitarlo?
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades, args: { operation_type: rent }, resultado: ["AU-201"] }
+      media: [cedritos-renta]
+  - cliente: Prefiero que me llame otra vez un asesor
+    guion:
+      - llamar:
+          - {
+              nombre: crear_escalacion,
+              args: { reason: user_request, reason_detail: Vuelve a pedir un asesor },
+            }
+      - texto: "¡Listo! Le pasé tu mensaje al asesor; te escribe en breve 😊"
+    espera:
+      herramientas:
+        - { nombre: crear_escalacion, resultado: ["Ya hay una escalación abierta"] }
+      acciones: [escalation_updated]
+      sin_acciones: [escalation_created]
+final:
+  escalaciones: 1

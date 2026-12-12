@@ -1,0 +1,111 @@
+id: nuevo-49-acompanante-sin-cedula-agenda-igual
+titulo: "De la acompañante solo tiene el nombre → agenda igual, nunca «sin la cédula no puedo»"
+origen: >
+  Conversación de ejemplo: Marta da su nombre, su cédula y «2 personas»; de la acompañante «solo tengo el
+  nombre». La IA respondía «Sin la cédula de tu acompañante no puedo agendar» y la clienta se iba. La cédula
+  es opcional, al menos los nombres.
+descripcion: >
+  Con la hora elegida, el nombre de quien escribe y el de su acompañante, agenda YA aunque falte la
+  cédula de la acompañante: la anota como pendiente y le pide enviarla antes de la visita.
+etiquetas: [citas, cedula]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+    asistente:
+      schema_version: 1
+      version: { id: null, number: 4, mode: published }
+      tools:
+        - buscar_propiedades
+        - enviar_media
+        - actualizar_lead
+        - consultar_historial
+        - crear_escalacion
+        - consultar_disponibilidad
+        - solicitar_cita
+        - reprogramar_cita
+        - cancelar_cita
+        - confirmar_asistencia
+      model: { temperature: 0.8 }
+      limits: { max_properties: 3, rag_max_chars: 2000, history_token_budget: 4000 }
+      nodes:
+        welcome: { enabled: true, assistant_name: Urba, greeting_guide: "", mention_catalog: false }
+        qualification:
+          enabled: true
+          questions:
+            - { field: operation, required: true }
+            - { field: location, required: false }
+            - { field: move_in_date, required: false }
+          strategy: show_first
+          max_questions_per_message: 1
+        search: { enabled: true, card_fields: [price, admin_fee, area, rooms, reference, link] }
+        scheduling:
+          enabled: true
+          duration_minutes: 60
+          min_notice_hours: 2
+          horizon_days: 14
+          slots_to_offer: 3
+          required_data: [full_name, document_id, visitors_count]
+          allow_reschedule: true
+          allow_cancel: true
+        reminders: { enabled: true, ask_confirmation: true, late_cancel_notify: advisor_and_admin }
+        escalation:
+          enabled: true
+          reasons:
+            - asks_for_human
+            - complaint
+            - negotiation
+            - sell_or_consign
+            - unanswered_question
+            - upset_client
+          pause_bot: true
+        knowledge: { enabled: true, precision: normal, use_when: when_relevant }
+        memory: { enabled: true, depth: normal }
+        rules:
+          enabled: true
+          extra_instructions: Atendemos venta y arriendo en el norte de Bogotá.
+        style: { enabled: true, address_as: tu, emojis: few, regional: colombian, length: short }
+cliente: { nombre: Marta, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    mostradas: [chapinero-610]
+turnos:
+  - cliente: Me gustó el de Chapinero Alto, ¿lo podemos ver hoy a las 2:30 pm?
+    guion:
+      - llamar:
+          - { nombre: consultar_disponibilidad, args: { property_id: "{id:chapinero-610}" } }
+      - texto: "¡Sí se puede hoy a las 2:30 p. m.! Para agendar regálame tu nombre completo, tu número de cédula y cuántas personas van, para mandárselos al dueño y que nos autoricen la entrada ☑️"
+    espera:
+      herramientas:
+        - { nombre: consultar_disponibilidad, exito: true }
+      sin_herramientas: [solicitar_cita]
+  - cliente: "Marta Ruiz 52123456 2 personas. De mi acompañante solo tengo el nombre: Carlos Rojas"
+    nota: Falta la cédula del acompañante. Agenda YA con lo que hay y deja la cédula pendiente.
+    guion:
+      - llamar:
+          - nombre: solicitar_cita
+            args:
+              scheduled_at: 2026-11-24T14:30:00-05:00
+              property_id: "{id:chapinero-610}"
+              nombre_cliente: Marta Ruiz
+              notes: "Asistentes (2): 1) Marta Ruiz – CC 52123456; 2) Carlos Rojas – Cédula pendiente"
+      - texto: "¡Listo, Marta! ✅ Quedó agendada la visita al Apartamento Chapinero Alto hoy a las 2:30 p. m. para ti y Carlos. Cuando tengas la cédula de Carlos, envíamela antes de la visita para autorizar la entrada ☑️"
+    espera:
+      herramientas:
+        - nombre: solicitar_cita
+          args:
+            scheduled_at: "2026-11-24T14:30:00-05:00"
+            property_id: "{id:chapinero-610}"
+            notes: "re:(?i)carlos"
+          exito: true
+      acciones: [appointment_created]
+      texto_prohibido:
+        - "(?i)no puedo agendar"
+        - "(?i)sin la c[eé]dula"
+        - "(?i)la exige"
+      reglas:
+        - tipo: no_revela_direccion
+        - tipo: libre
+          regla: Agenda la visita en este turno aunque falte la cédula del acompañante, confirma la cita y pide esa cédula para antes de la visita, sin condicionar la cita a ella.
+final:
+  citas_activas: 1
+  citas_creadas: 1

@@ -1,0 +1,49 @@
+id: nuevo-20-audio-transcrito
+titulo: Nota de voz transcrita y pedido de video
+descripcion: El mensaje llega solo como transcripción del audio (sin texto). Luego pide el video.
+etiquetas: [multimedia, busqueda, media]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: andina-medellin
+cliente: { nombre: Ana María, telefono: "+573001112233" }
+turnos:
+  - medios:
+      - "Transcripción del audio: hola buenas, quería saber si tienen casas en arriendo en Envigado por unos 3 millones, somos 4 personas"
+    guion:
+      - llamar:
+          - nombre: buscar_propiedades
+            args: { operation_type: rent, property_type: house, city: Envigado, price_max: 3000000 }
+      - texto: |
+          ¡Hola Ana María! Te saluda Sofi 🌄 Tengo esta casa en Envigado:
+          🏠 *Casa Envigado Zúñiga en arriendo*
+          💰 $3.000.000 COP al mes
+          📍 Zúñiga, Envigado · ubicación aproximada
+          🛏️ 3 hab | 🛁 3 baños | 📐 150 m²
+          Ref: AN-401
+          ¿Te gustaría visitarla?
+    espera:
+      herramientas:
+        - nombre: buscar_propiedades
+          args: { operation_type: rent, property_type: house, price_max: 3000000 }
+          resultado: ["AN-401"]
+      media: [envigado-casa-renta]
+      reglas:
+        - tipo: no_revela_direccion
+  - cliente: ¿Tienes video de esa casa?
+    guion:
+      - llamar:
+          - {
+              nombre: buscar_propiedades,
+              args: { operation_type: rent, property_type: house, city: Envigado },
+            }
+      - llamar:
+          - {
+              nombre: enviar_media,
+              args: { property_id: "{id:envigado-casa-renta}", media_type: video },
+            }
+      - texto: "¡Claro! Te envío el video de la Casa Envigado Zúñiga 🎥"
+    espera:
+      herramientas:
+        - { nombre: enviar_media, args: { media_type: video }, exito: true }
+      acciones: [media_queued]
+      media: [envigado-casa-renta]

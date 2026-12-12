@@ -1,0 +1,55 @@
+# syntax=docker/dockerfile:1
+# Web (SPA React + Caddy). Contexto de build: raíz del repositorio.
+#   docker build -f infra/docker/Dockerfile.web -t arm-web:local .
+#
+# Tamaño (7.3): la imagen final es Alpine + el binario de Caddy (estático) + mailcap (tipos MIME
+# de /etc/mime.types: HLS, woff2, webmanifest…). Sin curl/libcurl/OpenSSL de la imagen oficial:
+# Caddy aquí solo sirve HTTP interno (el TLS lo pone el proxy externo).
+
+ARG NODE_IMAGE=node:24-alpine3.24
+ARG CADDY_IMAGE=caddy:2.11-alpine
+ARG ALPINE_IMAGE=alpine:3.24
+
+FROM ${CADDY_IMAGE} AS caddy
+
+FROM ${NODE_IMAGE} AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY packages/contracts/package.json packages/contracts/
+RUN --mount=type=cache,target=/root/.npm npm ci --workspace @inmobiliaria/web --no-audit --no-fund
+COPY tsconfig.base.json ./
+COPY packages/contracts packages/contracts
+COPY apps/web apps/web
+# Mapa: vacías = teselas y glifos propios (/tiles/*). Vuelta atrás a un servidor externo
+# sin tocar código (los .env no entran al build): --build-arg, ver docs/arquitectura/MAPA-PROPIO.md.
+ARG VITE_MAP_TILES_URL=
+ARG VITE_MAP_GLYPHS_URL=
+# Dominio público del sitio (canonical y og:image absolutos); vacío mientras no haya dominio.
+ARG VITE_PUBLIC_SITE_URL=
+ENV VITE_MAP_TILES_URL=${VITE_MAP_TILES_URL} VITE_MAP_GLYPHS_URL=${VITE_MAP_GLYPHS_URL} VITE_PUBLIC_SITE_URL=${VITE_PUBLIC_SITE_URL}
+RUN npm run build --workspace @inmobiliaria/web
+
+FROM ${ALPINE_IMAGE} AS runtime
+RUN apk add --no-cache mailcap
+COPY --from=caddy /usr/bin/caddy /usr/bin/caddy
+ENV XDG_CONFIG_HOME=/tmp/caddy-config XDG_DATA_HOME=/tmp/caddy-data \
+    API_UPSTREAM=api:4100
+COPY infra/docker/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /app/apps/web/dist /srv
+# Puntos de montaje de volúmenes compartidos (aquí solo lectura): `storage` (multimedia pública
+# que Caddy sirve directo, lista blanca en el Caddyfile; sin volumen, /media sigue a la API) y
+# `mapa_teselas` (glifos del mapa). Docker copia el dueño de la carpeta de la imagen al volumen
+# NUEVO del primer contenedor que lo monta: si fuera `web`, con root la API/media (node 1000) y
+# el servicio `mapa` (10001) no podrían escribir. Por eso llevan el dueño de quien escribe.
+RUN mkdir -p /data/media /mapa/tiles \
+ && chown 1000:1000 /data/media \
+ && chown 10001:10001 /mapa/tiles
+USER 65534:65534
+EXPOSE 8080
+# /healthz lo responde Caddy (200 vacío si el build de la SPA está en /srv, 503 si falta
+# index.html; ver Caddyfile). No pasa por la API: una caída de la API no reinicia la web.
+HEALTHCHECK --interval=15s --timeout=3s --start-period=5s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1
+CMD ["caddy", "run", "--config", "/etc/caddy/Caddyfile", "--adapter", "caddyfile"]

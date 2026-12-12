@@ -1,0 +1,872 @@
+# Stack de producción: db + migrate (one-shot) + api + media + ai + stt (+ stt-modelo, one-shot) +
+# respaldos + respaldo-externo (opcional) + redis + searxng (buscador del copiloto) + mapa propio
+# (mapa, teselas, photon) + web (Caddy: SPA y proxy de la API) + proxy (Caddy con HTTPS automático,
+# único servicio expuesto a Internet) + evolution (WhatsApp por QR, perfil opcional).
+#
+# Redes:
+#   privada   (internal: true, SIN salida a Internet): db, migrate, api, media, ai, stt, photon,
+#             mapa, respaldos, redis.
+#   frontend  proxy y web (Caddy) ↔ api y teselas: lo ÚNICO que Caddy alcanza (ni la base ni la IA ni media).
+#   salida    salida a Internet de la IA (proveedor de modelos), del generador del mapa, de `stt-modelo`
+#             (descargas) y del buscador `searxng` (consulta los motores públicos).
+#   buscador  (internal: true) SOLO api ↔ searxng: el buscador no ve la base, Redis ni la IA.
+#   La API sale a Internet (Meta, webhooks…) por `frontend`.
+#
+# Puesta en marcha (guía completa en el README, «Despliegue en tu servidor»):
+#   npm run setup:env -- --produccion --dominio=tu-dominio.com
+#   sudo scripts/secretos-a-docker.sh
+#   docker compose -f infra/docker/compose.yaml up -d --build
+# El servicio `proxy` publica 80 y 443 y obtiene el certificado solo (el dominio debe apuntar a la
+# IP del servidor). `web` publica además 127.0.0.1:${WEB_PORT} para pruebas locales sin dominio.
+#
+# SECRETOS (docs/seguridad/SECRETOS.md): contraseñas, URLs de base con contraseña, claves de
+# cifrado/auth y tokens NO van en `environment` ni en los `.env` (se verían en `docker inspect`):
+# cada uno es un archivo de ${SECRETS_DIR:-../../secrets}/<nombre> (los crea
+# scripts/secretos-a-docker.sh) que Compose monta en /run/secrets/<nombre> SOLO en los servicios
+# que lo declaran (mínimo privilegio), y el servicio lo recibe como NOMBRE_FILE=/run/secrets/x.
+# En Compose sin swarm el archivo conserva su dueño y modo del host: por eso los archivos son
+# root:${SECRETS_GID} 0440 y los servicios que los leen se suman a ese grupo (`group_add`).
+# Este compose NO arranca sin esa carpeta; el desarrollo (compose.dev.yaml), las pruebas y la E2E
+# no lo usan y siguen con variables normales (NOMBRE=valor).
+name: arm
+
+x-secretos-grupo: &secretos-grupo
+  group_add: ["${SECRETS_GID:-10100}"]
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "5" }
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+      POSTGRES_DB: ${POSTGRES_DB}
+    secrets: [postgres_password]
+    # Ajustes conservadores para un contenedor de 1 GB (sube mem_limit y estos valores si tu
+    # servidor tiene más memoria). Se aplican al recrear el contenedor (reinicio corto de la base).
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=640MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - jit=off
+      - -c
+      - wal_compression=lz4
+      - -c
+      - max_wal_size=2GB
+      - -c
+      - log_min_duration_statement=1000
+      - -c
+      - track_io_timing=on
+    # Memoria compartida dinámica de las consultas en paralelo (Docker deja 64 MB por defecto).
+    shm_size: 256m
+    volumes:
+      - pgdata:/var/lib/postgresql
+    networks: [privada]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    mem_limit: 1g
+    logging: *logging
+    restart: unless-stopped
+
+  # One-shot con la misma imagen de la API: roles + extensiones (superusuario) y
+  # migraciones Drizzle como inmo_owner. La API arranca solo si termina bien.
+  migrate:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.api
+    image: arm-api:${IMAGE_TAG:-local}
+    depends_on:
+      db: { condition: service_healthy }
+    # Las cinco URLs (con la contraseña de cada rol, que el bootstrap les asigna) son secretos de
+    # archivo: postgres://<rol>:<contraseña>@db:5432/<base>. DATABASE_MEDIA_URL: rol del servicio
+    # media.
+    environment:
+      DATABASE_URL_FILE: /run/secrets/database_url
+      DATABASE_ADMIN_URL_FILE: /run/secrets/database_admin_url
+      DATABASE_MEDIA_URL_FILE: /run/secrets/database_media_url
+      DATABASE_OWNER_URL_FILE: /run/secrets/database_owner_url
+      DATABASE_SUPERUSER_URL_FILE: /run/secrets/database_superuser_url
+    secrets:
+      - database_url
+      - database_admin_url
+      - database_media_url
+      - database_owner_url
+      - database_superuser_url
+    <<: *secretos-grupo
+    command: ["node", "dist/migrate.mjs"]
+    networks: [privada]
+    restart: "no"
+    mem_limit: 256m
+    logging: *logging
+
+  api:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.api
+    image: arm-api:${IMAGE_TAG:-local}
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+    env_file:
+      - path: ../../apps/api/.env
+        required: false
+    environment:
+      NODE_ENV: production
+      # Secretos de archivo: ver `secrets:` de este servicio y docs/seguridad/SECRETOS.md.
+      DATABASE_URL_FILE: /run/secrets/database_url
+      DATABASE_ADMIN_URL_FILE: /run/secrets/database_admin_url
+      REDIS_URL_FILE: /run/secrets/redis_url
+      BETTER_AUTH_SECRET_FILE: /run/secrets/better_auth_secret
+      APP_ENCRYPTION_KEY_FILE: /run/secrets/app_encryption_key
+      # Rotación (ROTACION.md §5): claves anteriores, separadas por comas; vacío = sin rotación.
+      APP_ENCRYPTION_KEY_PREVIOUS_FILE: /run/secrets/app_encryption_key_previous
+      BETTER_AUTH_SECRET_PREVIOUS_FILE: /run/secrets/better_auth_secret_previous
+      AI_INTERNAL_TOKEN_FILE: /run/secrets/ai_internal_token
+      API_SERVICE_KEY_FILE: /run/secrets/api_service_key
+      MEDIA_URL_SECRET_FILE: /run/secrets/media_url_secret
+      META_APP_SECRET_FILE: /run/secrets/meta_app_secret
+      INSTAGRAM_APP_SECRET_FILE: /run/secrets/instagram_app_secret
+      META_WEBHOOK_VERIFY_TOKEN_FILE: /run/secrets/meta_webhook_verify_token
+      SMTP_PASS_FILE: /run/secrets/smtp_pass
+      CAPTCHA_SECRET_KEY_FILE: /run/secrets/captcha_secret_key
+      GOOGLE_API_KEY_FILE: /run/secrets/google_api_key
+      EVOLUTION_API_KEY_FILE: /run/secrets/evolution_api_key
+      DATABASE_OWNER_URL: ""
+      DATABASE_SUPERUSER_URL: ""
+      AI_SERVICE_URL: http://ai:4200
+      # index.html de la SPA (Caddy) para el SEO del catálogo público (GET /seo/p/*).
+      WEB_INTERNAL_URL: http://web:8080/index.html
+      # Archivos subidos (driver local por defecto; con STORAGE_DRIVER=s3 no se usa).
+      STORAGE_LOCAL_PATH: /data/storage
+      # Mapa propio: búsqueda, dirección del punto y lugares cercanos con el Photon de la
+      # red interna (tiempo máximo y límite por minuto: constantes de la API). Cambiar a los
+      # servicios públicos: ver docs/arquitectura/MAPA-PROPIO.md.
+      GEO_SEARCH_PROVIDER: photon
+      GEO_PHOTON_URL: http://photon:2322
+      GEO_REVERSE_PROVIDER: photon
+      GEO_NEARBY_PROVIDER: photon
+      # Redis propio (limitador, bloqueos de login y 2FA, anti-replay del TOTP). Sin
+      # depends_on a propósito: si Redis no está, la API arranca igual y usa PostgreSQL. Su URL
+      # (redis://:<contraseña>@redis:6379/0) es el secreto `redis_url` (REDIS_URL_FILE, arriba).
+      # WhatsApp por QR con el Evolution incluido (servicio `evolution`, perfil
+      # `evolution`). Las URLs son constantes: la API le habla por la red `evolucion-api` y
+      # Evolution devuelve los webhooks por esa MISMA red interna (nunca por Internet; Caddy
+      # responde 404 a /api/webhooks/whatsapp/evolution*). La clave es el secreto
+      # `evolution_api_key` (archivo vacío = la vía QR se muestra "no configurada"; llenarlo
+      # SOLO junto con COMPOSE_PROFILES=evolution).
+      EVOLUTION_API_URL: http://evolution:8080
+      EVOLUTION_WEBHOOK_BASE_URL: http://api:4100
+      # buscador PROPIO del copiloto (servicio `searxng`, red interna `buscador`). La
+      # «Búsqueda en internet» además se enciende por inmobiliaria en el panel (apagada por defecto).
+      SEARXNG_URL: http://searxng:8080
+    secrets:
+      - database_url
+      - database_admin_url
+      - redis_url
+      - better_auth_secret
+      - app_encryption_key
+      - app_encryption_key_previous
+      - better_auth_secret_previous
+      - ai_internal_token
+      - api_service_key
+      - media_url_secret
+      - meta_app_secret
+      - instagram_app_secret
+      - meta_webhook_verify_token
+      - smtp_pass
+      - captcha_secret_key
+      - google_api_key
+      - evolution_api_key
+    <<: *secretos-grupo
+    volumes:
+      - storage:/data/storage
+    networks: [privada, frontend, evolucion-api, buscador]
+    mem_limit: 512m
+    logging: *logging
+    restart: unless-stopped
+
+  # Redis propio: cubetas
+  # del limitador, bloqueos por intentos (login y 2FA), anti-replay de los códigos TOTP y
+  # contadores con TTL. Solo la red interna y sin puertos; contraseña y ACL sin comandos
+  # administrativos (FLUSHALL, CONFIG, KEYS, DEBUG…: `-@dangerous`). SIN persistencia: todo son
+  # contadores con caducidad (≤ 25 h); un reinicio solo los pone en cero y, mientras no está, la
+  # API usa PostgreSQL. `volatile-ttl`: si se llena, salen primero las claves más cerca de vencer
+  # (cubetas de un minuto), no los bloqueos largos. Imagen oficial fijada (última estable).
+  redis:
+    image: redis:8.10.3-alpine3.23
+    user: "999:1000"
+    # la contraseña sale del secreto `redis_password` y va a un archivo de configuración en
+    # la memoria (tmpfs, 0600) con la ACL del usuario `default`: no aparece en la línea de
+    # comandos del proceso ni en `docker inspect`.
+    command:
+      - sh
+      - -c
+      - >-
+        umask 077;
+        printf 'user default on >%s ~* +@all -@dangerous\n' "$$(cat /run/secrets/redis_password)" > /data/acl.conf;
+        exec redis-server /data/acl.conf --save "" --appendonly no
+        --maxmemory 64mb --maxmemory-policy volatile-ttl
+    secrets: [redis_password]
+    <<: *secretos-grupo
+    read_only: true
+    tmpfs:
+      - /data:size=16m,uid=999,gid=1000
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [privada]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'REDISCLI_AUTH="$$(cat /run/secrets/redis_password)" redis-cli ping | grep -q PONG',
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    logging: *logging
+    restart: unless-stopped
+
+  # Procesamiento de fotos y videos (ffmpeg + libvips) en su propia imagen: la API solo encola
+  # (pg-boss) y este servicio convierte. Comparte el volumen `storage` con la API. Limitado en
+  # CPU/memoria para no quitarle recursos a la API mientras convierte un video pesado.
+  media:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.media
+      target: runtime
+    image: arm-media:${IMAGE_TAG:-local}
+    depends_on:
+      db: { condition: service_healthy }
+      migrate: { condition: service_completed_successfully }
+      # La API crea las colas de pg-boss y concede a app_media las suyas (src/jobs/media-access.ts).
+      api: { condition: service_healthy }
+    # Entorno MÍNIMO y PROPIO: este proceso abre archivos no confiables con
+    # ffmpeg/libvips, así que NO recibe el .env de la API ni ningún secreto suyo. Su esquema es
+    # src/media-worker/env.ts: la base con el rol `app_media` (solo multimedia y las colas media-*,
+    # sin BYPASSRLS) y el almacenamiento. Los ajustes de conversión y moderación son constantes
+    # (config/constants.ts); solo con STORAGE_DRIVER=s3, las S3_* van en `apps/api/.env.media`,
+    # que debe contener SOLO eso.
+    env_file:
+      - path: ../../apps/api/.env.media
+        required: false
+    environment:
+      NODE_ENV: production
+      LOG_LEVEL: ${MEDIA_LOG_LEVEL:-info}
+      # la URL con la contraseña de `app_media` es el secreto `database_media_url`.
+      DATABASE_MEDIA_URL_FILE: /run/secrets/database_media_url
+      STORAGE_DRIVER: ${MEDIA_STORAGE_DRIVER:-local}
+      STORAGE_LOCAL_PATH: /data/storage
+      # Temporales en el MISMO volumen: las versiones se mueven (rename) sin copiar gigas.
+      MEDIA_TMP_DIR: /data/storage/.tmp
+      # Temporales de libvips/ffmpeg también al volumen (la raíz es de solo lectura).
+      TMPDIR: /data/storage/.tmp
+    secrets: [database_media_url]
+    <<: *secretos-grupo
+    volumes:
+      - storage:/data/storage
+    # es el proceso que abre archivos de terceros (fotos y videos subidos): raíz de solo
+    # lectura (solo escribe en el volumen y en /tmp en memoria), usuario `node` sin capacidades de
+    # Linux ni escalada de privilegios, y tope de procesos/hilos (ffmpeg + libvips + Node).
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,uid=1000,gid=1000
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 512
+    # Solo la red interna (sin salida a Internet): ffmpeg se compila sin red y no la necesita.
+    networks: [privada]
+    # Salud REAL: GET /health responde 503 si el latido no pudo consultar la base o pg-boss
+    # (src/media-worker/health.ts). Mismo comando que el HEALTHCHECK de la imagen, más frecuente.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- -T 3 http://127.0.0.1:4300/health >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    mem_limit: 2g
+    cpus: 2.0
+    logging: *logging
+    restart: unless-stopped
+
+  # Respaldos automáticos de la base. pg_dump -Fc diario a su
+  # propio volumen, verificado con pg_restore --list, con rotación (7 diarios + 4 semanales,
+  # constantes de respaldos.sh) y registro en /respaldos/registro.log. Misma imagen de PostgreSQL que `db` (pg_dump de
+  # la misma versión). Solo red interna. Queda `unhealthy` si el último volcado bueno tiene más
+  # de 26 h (lo vigila scripts/vigilar.sh).
+  respaldos:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.respaldos
+    image: arm-respaldos:${IMAGE_TAG:-local}
+    depends_on:
+      db: { condition: service_healthy }
+      # Nunca un volcado a medio migrar (en una base nueva, sin tablas todavía).
+      migrate: { condition: service_completed_successfully }
+    environment:
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER}
+      # la contraseña la lee respaldos.sh del secreto `postgres_password`.
+      PGPASSWORD_FILE: /run/secrets/postgres_password
+      PGDATABASE: ${POSTGRES_DB}
+    secrets: [postgres_password]
+    <<: *secretos-grupo
+    volumes:
+      - respaldos:/respaldos
+    networks: [privada]
+    mem_limit: 512m
+    cpus: 1.0
+    logging: *logging
+    restart: unless-stopped
+
+  # (docs/seguridad/RESPALDO-EXTERNO.md): copia incremental y CIFRADA, fuera del servidor, de los
+  # archivos subidos (volumen `storage`) y de los volcados de `respaldos` hacia un almacenamiento
+  # S3 (Cloudflare R2, Backblaze B2…) con rclone. Diario a RESPALDO_EXT_HORA. Sin credenciales NO
+  # falla: queda «sin configurar» y scripts/vigilar.sh lo avisa. Solo lee los volúmenes (:ro), sin
+  # base de datos y solo con la red `salida` (Internet). Recursos bajos y prioridad mínima (nice).
+  respaldo-externo:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.respaldo-externo
+    image: arm-respaldo-externo:${IMAGE_TAG:-local}
+    environment:
+      RESPALDO_EXT_PROVEEDOR: ${RESPALDO_EXT_PROVEEDOR:-Cloudflare}
+      RESPALDO_EXT_ENDPOINT: ${RESPALDO_EXT_ENDPOINT:-}
+      RESPALDO_EXT_REGION: ${RESPALDO_EXT_REGION:-auto}
+      RESPALDO_EXT_BUCKET: ${RESPALDO_EXT_BUCKET:-}
+      RESPALDO_EXT_PREFIJO: ${RESPALDO_EXT_PREFIJO:-inmobiliaria}
+      RESPALDO_EXT_RETENCION_DIAS: ${RESPALDO_EXT_RETENCION_DIAS:-30}
+      RESPALDO_EXT_HORA: ${RESPALDO_EXT_HORA:-9}
+      RESPALDO_EXT_ANCHO_BANDA: ${RESPALDO_EXT_ANCHO_BANDA:-}
+      RESPALDO_EXT_ACCESS_KEY_ID_FILE: /run/secrets/respaldo_ext_access_key_id
+      RESPALDO_EXT_SECRET_ACCESS_KEY_FILE: /run/secrets/respaldo_ext_secret_access_key
+      RESPALDO_EXT_CRYPT_PASSWORD_FILE: /run/secrets/respaldo_ext_crypt_password
+      RESPALDO_EXT_CRYPT_SALT_FILE: /run/secrets/respaldo_ext_crypt_salt
+    secrets:
+      - respaldo_ext_access_key_id
+      - respaldo_ext_secret_access_key
+      - respaldo_ext_crypt_password
+      - respaldo_ext_crypt_salt
+    <<: *secretos-grupo
+    volumes:
+      - storage:/origen/storage:ro
+      - respaldos:/origen/respaldos:ro
+      - respaldo_externo:/estado
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [salida]
+    mem_limit: 384m
+    cpus: 0.5
+    logging: *logging
+    restart: unless-stopped
+
+  ai:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.ai
+      target: runtime
+    image: arm-ai:${IMAGE_TAG:-local}
+    env_file:
+      - path: ../../apps/ai/.env
+        required: false
+    environment:
+      API_INTERNAL_URL: http://api:4100
+      # secretos de archivo (app/config.py, SecretFilesSource).
+      AI_INTERNAL_TOKEN_FILE: /run/secrets/ai_internal_token
+      API_SERVICE_KEY_FILE: /run/secrets/api_service_key
+      GOOGLE_API_KEY_FILE: /run/secrets/google_api_key
+      # transcripción propia (servicio `stt`, red interna). Sin él, la cadena de siempre.
+      STT_URL: http://stt:4400
+    secrets: [ai_internal_token, api_service_key, google_api_key]
+    <<: *secretos-grupo
+    networks: [privada, salida]
+    mem_limit: 768m
+    logging: *logging
+    restart: unless-stopped
+
+  # (docs/arquitectura/MULTIMEDIA.md §«Transcripción propia»): transcripción PROPIA y gratis
+  # de las notas de voz (faster-whisper en CPU, int8). Sin estado y solo en la red interna (sin
+  # Internet ni puertos): solo la IA le habla, con el mismo token interno. Una transcripción a la
+  # vez y una cola corta; si está ocupado, apagado o sin modelo, la IA sigue con los proveedores de
+  # la cadena. Raíz de solo lectura, sin capacidades y con topes conservadores.
+  stt:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.stt
+      target: runtime
+    image: arm-stt:${IMAGE_TAG:-local}
+    environment:
+      AI_INTERNAL_TOKEN_FILE: /run/secrets/ai_internal_token
+      STT_MODEL: ${STT_MODEL:-small}
+      STT_THREADS: ${STT_THREADS:-2}
+      # 1 a la vez es más rápido por nota con tráfico de notas cortas y espaciadas (medido);
+      # subir a 2 si llegan muchas juntas (mismo rendimiento total en 2 núcleos).
+      STT_CONCURRENCY: ${STT_CONCURRENCY:-1}
+      # Esperar unos segundos es mejor que rechazar: 8 en cola (≈ 40 s en el peor caso).
+      STT_MAX_QUEUE: ${STT_MAX_QUEUE:-8}
+      # Tras horas sin uso la primera nota tardaba ~3× más; cada 10 min sin uso hace
+      # una transcripción corta de mantenimiento (≈2 s de CPU, solo si está libre). 0 = apagado.
+      STT_KEEPWARM_MINUTES: ${STT_KEEPWARM_MINUTES:-10}
+      HF_HUB_OFFLINE: "1"
+    secrets: [ai_internal_token]
+    <<: *secretos-grupo
+    volumes:
+      - stt_modelos:/models:ro
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,uid=10001
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    networks: [privada]
+    mem_limit: 2g
+    cpus: 2.0
+    logging: *logging
+    restart: unless-stopped
+
+  # descarga el modelo de `stt` al volumen UNA vez (si ya está, termina enseguida sin red).
+  # Es lo único de la transcripción que sale a Internet (Hugging Face, por `salida`). Mientras no
+  # termine, `stt` responde «sin modelo» y la IA usa los proveedores de la cadena.
+  stt-modelo:
+    image: arm-stt:${IMAGE_TAG:-local}
+    command: ["python", "-m", "stt.download"]
+    environment:
+      STT_MODEL: ${STT_MODEL:-small}
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      # La raíz es de solo lectura: la caché y los registros de la descarga van al volumen (sin
+      # esto, huggingface_hub/xet intentan escribir en ~/.cache y la descarga falla).
+      HF_HOME: /models/.hf
+      HF_HUB_DISABLE_XET: "1"
+    volumes:
+      - stt_modelos:/models
+    tmpfs:
+      - /tmp:size=32m,uid=10001
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    networks: [salida]
+    mem_limit: 512m
+    cpus: 1.0
+    logging: *logging
+    restart: "no"
+
+  # (docs/arquitectura/INTEGRACIONES.md §«Búsqueda en internet del copiloto»): buscador PROPIO
+  # y gratis (SearXNG) para la «Búsqueda en internet» del copiloto del EQUIPO (nunca de clientes).
+  # Sin puertos: solo la API le habla por `buscador` (internal); sale a los motores
+  # públicos por `salida`. Imagen oficial FIJADA (etiqueta + digest, verificada; subir
+  # de versión solo tras probarla). Configuración versionada mínima en infra/docker/searxng/ (JSON
+  # habilitado; el limitador de SearXNG apagado porque el único cliente es la API, que pone el tope
+  # por inmobiliaria). `secret_key` = secreto `searxng_secret` (SEARXNG_SECRET, sin que aparezca en
+  # `docker inspect`); archivo vacío = el servicio queda EN ESPERA y el copiloto dice que el buscador
+  # no respondió (nunca arranca con la clave de ejemplo). Raíz de solo lectura, sin capacidades.
+  searxng:
+    image: searxng/searxng:2026.11.26-b5605b8f2@sha256:462d8dbeadd7c7c304be08d47084f5caba70f47a9145a01fd25990a7944e61b7
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        SEARXNG_SECRET="$$(cat /run/secrets/searxng_secret 2>/dev/null)";
+        if [ -z "$${SEARXNG_SECRET}" ]; then
+        echo 'Falta el secreto searxng_secret (secrets/searxng_secret): el buscador queda en espera.' >&2;
+        while :; do sleep 3600; done;
+        fi;
+        export SEARXNG_SECRET;
+        exec /usr/local/searxng/entrypoint.sh
+    user: "977:977"
+    environment:
+      SEARXNG_BASE_URL: http://searxng:8080/
+      GRANIAN_BLOCKING_THREADS: "2"
+    secrets: [searxng_secret]
+    <<: *secretos-grupo
+    volumes:
+      - ./searxng:/etc/searxng:ro
+    read_only: true
+    tmpfs:
+      - /var/cache/searxng:size=16m,uid=977,gid=977
+      - /tmp:size=16m,uid=977,gid=977
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    networks: [buscador, salida]
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null -T 3 http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    mem_limit: 384m
+    cpus: 1.0
+    logging: *logging
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.web
+      args:
+        # Dominio público (canonical y og:image absolutos en el HTML pre-renderizado). Vacío =
+        # rutas relativas. Ejemplo: PUBLIC_SITE_URL=https://tu-dominio.com.
+        VITE_PUBLIC_SITE_URL: ${PUBLIC_SITE_URL:-}
+    image: arm-web:${IMAGE_TAG:-local}
+    depends_on:
+      api: { condition: service_healthy }
+    environment:
+      API_UPSTREAM: api:4100
+      # el reto anti-bots (Cloudflare Turnstile) es obligatorio en producción, así que la
+      # CSP permite por defecto SOLO lo que Turnstile necesita: su script y su iframe, ambos de
+      # https://challenges.cloudflare.com (sin connect-src ni nada más). Con hCaptcha u otro
+      # origen, definir las variables en infra/docker/.env (ver .env.example).
+      CSP_SCRIPT_SRC_EXTRA: ${CSP_SCRIPT_SRC_EXTRA:-https://challenges.cloudflare.com}
+      CSP_CONNECT_SRC_EXTRA: ${CSP_CONNECT_SRC_EXTRA:-}
+      CSP_FRAME_SRC: ${CSP_FRAME_SRC:-https://challenges.cloudflare.com}
+      # IP real del cliente: proxies cuyo X-Forwarded-For se cree (el servicio `proxy` o el
+      # proxy del host). Vacío = rangos privados (vale con el `proxy` incluido).
+      CADDY_TRUSTED_PROXIES: ${CADDY_TRUSTED_PROXIES:-private_ranges}
+      # solo con un CDN delante y el origen cerrado al CDN (docs/seguridad/CONTROLES.md §9.5).
+      CADDY_CLIENT_IP_HEADERS: ${CADDY_CLIENT_IP_HEADERS:-X-Forwarded-For}
+    # SOLO LECTURA: la web nunca escribe en el almacenamiento.
+    #  - storage: multimedia PÚBLICA servida por Caddy sin pasar por Node (lista blanca en el
+    #    Caddyfile; lo privado sigue por la API).
+    #  - mapa_teselas: glifos del mapa propio, servidos por Caddy en /tiles/fonts/*. Las teselas
+    #    (/tiles/v/*) las entrega el servicio `teselas` a través de Caddy.
+    volumes:
+      - storage:/data/media:ro
+      - mapa_teselas:/mapa/tiles:ro
+    ports: ["127.0.0.1:${WEB_PORT:-8090}:8080"]
+    # Solo `frontend`: Caddy llega a la API y a las teselas, nunca a la base, la IA ni media.
+    networks: [frontend]
+    mem_limit: 128m
+    logging: *logging
+    restart: unless-stopped
+
+  # HTTPS público: Caddy oficial con certificado automático (Let's Encrypt) delante de `web`. Es lo
+  # único que escucha en Internet (80 y 443). DOMINIO = el dominio que apunta a este servidor; con
+  # `localhost` (por defecto) emite un certificado local de prueba. Reenvía la IP real por
+  # X-Forwarded-For, que `web` acepta por venir de la red privada de Docker. Si ya tienes otro proxy
+  # (Nginx, Cloudflare Tunnel…), no uses este servicio: apunta el tuyo a 127.0.0.1:${WEB_PORT}.
+  proxy:
+    image: caddy:2.11-alpine
+    command: ["caddy", "reverse-proxy", "--from", "${DOMINIO:-localhost}", "--to", "web:8080"]
+    depends_on:
+      web: { condition: service_healthy }
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - proxy_data:/data
+      - proxy_config:/config
+    networks: [frontend]
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 128m
+    logging: *logging
+    restart: unless-stopped
+
+  # --- Mapa propio de Colombia ---
+  # Genera y actualiza los datos: teselas PMTiles (Planetiler desde Geofabrik), glifos Noto Sans e
+  # índice de Photon (volcado semanal de GraphHopper). Construcción inicial al arrancar si faltan
+  # datos y luego una vez por semana (lunes 08:00 UTC = 03:00 en Colombia). Todo con nice/ionice
+  # y límites conservadores: solo usa CPU ociosa. Sin puertos.
+  mapa:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.mapa
+    image: arm-mapa:${IMAGE_TAG:-local}
+    command: ["programar"]
+    # Hilos y memoria de Java del generador (bájalos con un override si tu servidor es pequeño).
+    environment:
+      MAPA_HILOS: "2"
+      MAPA_HEAP_TESELAS: 2g
+      MAPA_HEAP_PHOTON_IMPORTAR: 1536m
+    volumes:
+      - mapa_src:/data/src
+      - mapa_teselas:/data/tiles
+      - mapa_photon:/data/photon
+    networks: [privada, salida]
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/mapa", "salud"]
+      interval: 5m
+      timeout: 10s
+      retries: 1
+    mem_limit: 4g
+    cpus: 2.0
+    logging: *logging
+    restart: unless-stopped
+
+  # Teselas vectoriales tesela a tesela desde colombia.pmtiles (go-pmtiles oficial de Protomaps;
+  # binario estático de 18 MB, sin shell). Solo lectura y sin puertos: Caddy (web) le habla por
+  # la red `frontend` con un alias único (otros proyectos en la misma red pueden usar nombres genéricos).
+  # Lee el archivo en cada petición: al reemplazarlo (rename atómico) sirve el nuevo sin reinicio.
+  teselas:
+    image: protomaps/go-pmtiles:v1.31.2
+    command: ["serve", "/data", "--port=8080", "--cache-size=64"]
+    user: "65534:65534"
+    read_only: true
+    volumes:
+      - mapa_teselas:/data:ro
+    networks:
+      frontend:
+        aliases: [inmobiliaria-teselas]
+    healthcheck:
+      test: ["CMD", "/go-pmtiles", "show", "/data/colombia.pmtiles", "--header-json"]
+      interval: 1m
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    mem_limit: 192m
+    cpus: 1.0
+    logging: *logging
+    restart: unless-stopped
+
+  # Photon (búsqueda, dirección del punto y lugares cercanos) SOLO en la red interna: la API es la
+  # única que le habla. Al aparecer un índice nuevo arranca otro proceso en paralelo y cambia
+  # cuando responde (sin cortes); por eso el límite cubre dos procesos durante el relevo.
+  photon:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.mapa
+    image: arm-mapa:${IMAGE_TAG:-local}
+    command: ["servir"]
+    environment:
+      MAPA_HEAP_PHOTON: 1g
+    volumes:
+      - mapa_photon:/data/photon
+    networks: [privada]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-m", "3", "http://127.0.0.1:2322/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+    # 2 CPU: lugares cercanos son 7 consultas en paralelo (medido: 1 CPU ≈ 330–640 ms, 2 CPU ≈
+    # 200–290 ms). En reposo no consume CPU; el límite solo acota las ráfagas.
+    mem_limit: 3g
+    cpus: 2.0
+    logging: *logging
+    restart: unless-stopped
+
+  # --- WhatsApp por QR: Evolution API PROPIO ---
+  # Solo arranca con el perfil `evolution` (COMPOSE_PROFILES=evolution en infra/docker/.env);
+  # sin él, la vía QR se muestra "no configurada" y nada más cambia. El proyecto `inmobiliaria`
+  # prefija contenedores, redes y volúmenes, así que no choca con otro Evolution del mismo
+  # servidor. Sin puertos publicados.
+  # Redes: `evolucion-api` (solo api ↔ evolution), `evolucion` (solo evolution ↔ su base) y
+  # `salida` (a los servidores de WhatsApp). La API no ve la base de Evolution y Evolution no ve
+  # la base, Redis, la IA ni media de la aplicación (no está en `privada`).
+  # Imagen fijada = la de compose.dev.yaml (subir de versión solo tras probarla).
+  evolution:
+    # Imagen OFICIAL pública de Evolution API (Docker Hub: evoapicloud/evolution-api).
+    image: evoapicloud/evolution-api:v2.3.8
+    profiles: ["evolution"]
+    depends_on:
+      evolution-db: { condition: service_healthy }
+    # El mismo arranque de la imagen (migraciones de su base + servidor), pero sin clave global no
+    # arranca: con el perfil activo y el secreto `evolution_api_key` vacío, Evolution quedaría sin
+    # clave. Evolution v2.3.x no tiene variables `*_FILE` documentadas, así que este
+    # entrypoint propio exporta la clave y la URI de su base DESDE los archivos de /run/secrets y
+    # luego ejecuta el arranque de la imagen: los valores no quedan en `Config.Env`.
+    entrypoint:
+      - /bin/bash
+      - -c
+      - >-
+        export AUTHENTICATION_API_KEY="$$(cat /run/secrets/evolution_api_key)"
+        DATABASE_CONNECTION_URI="postgresql://evolution:$$(cat /run/secrets/evolution_db_password)@evolution-db:5432/evolution";
+        [ -n "$${AUTHENTICATION_API_KEY}" ] || { echo 'Falta el secreto evolution_api_key (secrets/evolution_api_key)' >&2; exit 1; };
+        . ./Docker/scripts/deploy_database.sh && npm run start:prod
+    environment:
+      TZ: America/Bogota
+      SERVER_TYPE: http
+      SERVER_PORT: "8080"
+      SERVER_URL: http://evolution:8080
+      # Clave GLOBAL (AUTHENTICATION_API_KEY, del secreto `evolution_api_key`, ver entrypoint):
+      # solo la API la conoce (crea/borra instancias). Cada instancia tiene su token propio y los
+      # webhooks viajan con ese token, nunca con esta clave.
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: "false"
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_CLIENT_NAME: evolution_inmobiliaria
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      # Mensajes nuevos: necesarios para bajar fotos/audios; el historial viejo NO se guarda.
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
+      DATABASE_SAVE_DATA_HISTORIC: "false"
+      # Sin Redis: caché local (una sola réplica).
+      CACHE_REDIS_ENABLED: "false"
+      CACHE_LOCAL_ENABLED: "true"
+      # Los webhooks los fija la API por instancia (/webhook/set con sus cabeceras).
+      WEBHOOK_GLOBAL_ENABLED: "false"
+      DEL_INSTANCE: "false"
+      # Nombre que se ve en «Dispositivos vinculados» de WhatsApp.
+      CONFIG_SESSION_PHONE_CLIENT: Bizzgrowth ARM
+      CONFIG_SESSION_PHONE_NAME: Chrome
+      QRCODE_LIMIT: "30"
+      LOG_LEVEL: ERROR,WARN
+      TELEMETRY_ENABLED: "false"
+    secrets: [evolution_api_key, evolution_db_password]
+    <<: *secretos-grupo
+    volumes:
+      - evolution_instances:/evolution/instances
+    networks: [evolucion-api, evolucion, salida]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- -T 3 http://127.0.0.1:8080/ >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    mem_limit: 768m
+    cpus: 1.0
+    logging: *logging
+    restart: unless-stopped
+
+  # Base propia de Evolution (sesiones y mensajes recientes). Solo la red `evolucion`.
+  evolution-db:
+    image: postgres:18-alpine
+    profiles: ["evolution"]
+    environment:
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD_FILE: /run/secrets/evolution_db_password
+      POSTGRES_DB: evolution
+    secrets: [evolution_db_password]
+    volumes:
+      - evolution_pgdata:/var/lib/postgresql
+    networks: [evolucion]
+    # El entrypoint de postgres cambia el dueño de los datos y baja a `postgres` (gosu): solo esas
+    # capacidades; ninguna escalada de privilegios después.
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 128
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution -d evolution"]
+      interval: 10s
+      timeout: 3s
+      retries: 12
+    mem_limit: 256m
+    cpus: 0.5
+    logging: *logging
+    restart: unless-stopped
+
+# Un archivo por secreto (scripts/secretos-a-docker.sh los crea; `--verificar` los revisa). Los
+# opcionales existen aunque vayan vacíos (vacío = "no configurado"). Ruta: SECRETS_DIR (absoluta
+# o, por defecto, <repo>/secrets.
+secrets:
+  postgres_password:
+    file: ${SECRETS_DIR:-../../secrets}/postgres_password
+  database_url:
+    file: ${SECRETS_DIR:-../../secrets}/database_url
+  database_admin_url:
+    file: ${SECRETS_DIR:-../../secrets}/database_admin_url
+  database_media_url:
+    file: ${SECRETS_DIR:-../../secrets}/database_media_url
+  database_owner_url:
+    file: ${SECRETS_DIR:-../../secrets}/database_owner_url
+  database_superuser_url:
+    file: ${SECRETS_DIR:-../../secrets}/database_superuser_url
+  redis_password:
+    file: ${SECRETS_DIR:-../../secrets}/redis_password
+  redis_url:
+    file: ${SECRETS_DIR:-../../secrets}/redis_url
+  better_auth_secret:
+    file: ${SECRETS_DIR:-../../secrets}/better_auth_secret
+  app_encryption_key:
+    file: ${SECRETS_DIR:-../../secrets}/app_encryption_key
+  app_encryption_key_previous:
+    file: ${SECRETS_DIR:-../../secrets}/app_encryption_key_previous
+  better_auth_secret_previous:
+    file: ${SECRETS_DIR:-../../secrets}/better_auth_secret_previous
+  ai_internal_token:
+    file: ${SECRETS_DIR:-../../secrets}/ai_internal_token
+  api_service_key:
+    file: ${SECRETS_DIR:-../../secrets}/api_service_key
+  media_url_secret:
+    file: ${SECRETS_DIR:-../../secrets}/media_url_secret
+  meta_app_secret:
+    file: ${SECRETS_DIR:-../../secrets}/meta_app_secret
+  instagram_app_secret:
+    file: ${SECRETS_DIR:-../../secrets}/instagram_app_secret
+  meta_webhook_verify_token:
+    file: ${SECRETS_DIR:-../../secrets}/meta_webhook_verify_token
+  smtp_pass:
+    file: ${SECRETS_DIR:-../../secrets}/smtp_pass
+  captcha_secret_key:
+    file: ${SECRETS_DIR:-../../secrets}/captcha_secret_key
+  google_api_key:
+    file: ${SECRETS_DIR:-../../secrets}/google_api_key
+  evolution_api_key:
+    file: ${SECRETS_DIR:-../../secrets}/evolution_api_key
+  evolution_db_password:
+    file: ${SECRETS_DIR:-../../secrets}/evolution_db_password
+  # `secret_key` del buscador propio (vacío = el buscador queda en espera, «no respondió»).
+  searxng_secret:
+    file: ${SECRETS_DIR:-../../secrets}/searxng_secret
+  # respaldo externo (vacíos = «sin configurar»; SECRETOS.md).
+  respaldo_ext_access_key_id:
+    file: ${SECRETS_DIR:-../../secrets}/respaldo_ext_access_key_id
+  respaldo_ext_secret_access_key:
+    file: ${SECRETS_DIR:-../../secrets}/respaldo_ext_secret_access_key
+  respaldo_ext_crypt_password:
+    file: ${SECRETS_DIR:-../../secrets}/respaldo_ext_crypt_password
+  respaldo_ext_crypt_salt:
+    file: ${SECRETS_DIR:-../../secrets}/respaldo_ext_crypt_salt
+
+networks:
+  # Sin salida a Internet (internal: true).
+  privada:
+    internal: true
+  frontend:
+  salida:
+  # WhatsApp por QR. Las dos sin salida a Internet; Evolution sale por `salida`.
+  evolucion-api:
+    internal: true
+  evolucion:
+    internal: true
+  # solo api ↔ searxng (sin salida; el buscador sale por `salida`).
+  buscador:
+    internal: true
+
+volumes:
+  pgdata:
+  # Certificados y estado del `proxy` (conservarlos evita pedir certificados nuevos en cada arranque).
+  proxy_data:
+  proxy_config:
+  storage:
+  # Volcados de la base (servicio `respaldos`). Para sacarlos del servidor: docs/seguridad/RESPALDOS.md.
+  respaldos:
+  # estado y registro del respaldo externo (no lleva datos del cliente).
+  respaldo_externo:
+  # Mapa propio: descargas y temporales / teselas+glifos (lo sirve la web) / índices de Photon.
+  mapa_src:
+  mapa_teselas:
+  mapa_photon:
+  # Sesiones de WhatsApp de Evolution (recreables re-escaneando el QR) y su base.
+  evolution_instances:
+  evolution_pgdata:
+  # modelos de Whisper de `stt` (0,5–1,6 GB; los descarga `stt-modelo`).
+  stt_modelos:

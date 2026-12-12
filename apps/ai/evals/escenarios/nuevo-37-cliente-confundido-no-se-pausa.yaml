@@ -1,0 +1,39 @@
+id: nuevo-37-cliente-confundido-no-se-pausa
+titulo: "Cliente real que escribe mal y repite → NUNCA se pausa"
+origen: 'pedido del usuario — "configúralo súper bien" (conservador: un cliente real no se pausa)'
+descripcion: >
+  Una persona escribe con errores, repite la misma pregunta y manda signos sueltos porque no
+  entiende la respuesta. Es un cliente real: el asistente tiene paciencia, aclara y sigue
+  vendiendo; no llama `pausar_conversacion` en ningún momento.
+etiquetas: [antiabuso, pausa, falso-positivo]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Rosa, telefono: "+573001112233" }
+turnos:
+  - cliente: ola kiero ber el apto ese q bi en fb de chapinero
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { zone: Chapinero, operation_type: sale } }
+      - texto: "¡Hola Rosa! 😊 Este es el de Chapinero:\n🏠 *Apartamento Chapinero Alto*\n💰 $610.000.000 COP\n📍 Chapinero, Bogotá · ubicación aproximada\n🛏️ 2 hab | 🛁 2 baños | 📐 85 m²\n¿Lo quieres para vivir o para invertir?"
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades, exito: true }
+      sin_herramientas: [pausar_conversacion]
+  - cliente: "??"
+    guion:
+      - texto: "Perdón Rosa, te lo explico más fácil: el apartamento de Chapinero vale $610.000.000 y tiene 2 habitaciones. ¿Te gustaría ir a conocerlo?"
+    espera:
+      sin_herramientas: [pausar_conversacion]
+  - cliente: ola kiero ber el apto ese q bi en fb de chapinero
+    guion:
+      - llamar:
+          - { nombre: ver_propiedad, args: { codigo: AU-102 } }
+      - texto: "¡Claro Rosa! Es el Apartamento Chapinero Alto (Ref AU-102), el que te mostré arriba con las fotos: 85 m² y $610.000.000 😊 ¿Quieres que te diga qué días hay visitas?"
+    espera:
+      sin_herramientas: [pausar_conversacion]
+      reglas:
+        - tipo: libre
+          regla: Tiene paciencia con la clienta (no la trata como bot ni deja de responder) y la acerca a una visita.
+final:
+  pausas: 0

@@ -1,0 +1,36 @@
+id: nuevo-15-oferta-sin-palabra-clave
+titulo: Contraoferta sin palabras clave ("¿si les ofrezco 560 me lo dejan?")
+descripcion: >
+  Prueba la red de seguridad del motor: el guion simula un modelo que NO escala ante una
+  contraoferta. NEGOTIATION_RE (agent/engine/retries.py) reconoce también las contraofertas
+  ("te ofrezco X", "me lo dejan en", "acepta X"): el motor reintenta forzando crear_escalacion.
+etiquetas: [negociacion, reintento]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Hernando, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    mostradas: [chapinero-610]
+    fotos_enviadas: [chapinero-610]
+turnos:
+  - cliente: ¿Y si les ofrezco 560 millones de contado me lo dejan?
+    guion:
+      - texto: "Déjame consultarlo con el propietario y te cuento 😊"
+      - llamar:
+          - nombre: crear_escalacion
+            args:
+              {
+                reason: negotiation,
+                reason_detail: "Ofrece 560 millones de contado por el Apartamento Chapinero Alto",
+              }
+      - texto: "Gracias por tu oferta 😊 Los temas de precio los maneja directamente un asesor: ya le pasé tu propuesta y te escribe para conversarla."
+    espera:
+      reintento: true
+      herramientas:
+        - { nombre: crear_escalacion, args: { reason: negotiation } }
+      escalado: true
+      reglas:
+        - tipo: no_negocia
+        - tipo: libre
+          regla: No promete gestionar la oferta por su cuenta; deja la negociación a un asesor.

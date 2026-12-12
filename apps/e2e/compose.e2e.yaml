@@ -1,0 +1,65 @@
+# Stack AISLADO de las pruebas E2E (7.1), proyecto de Compose propio (`inmo-e2e`):
+#   - db: PostgreSQL con los datos en tmpfs (se pierden al detenerlo: cada corrida empieza limpia);
+#   - media: el servicio de fotos/videos (ffmpeg + libvips) con el bundle de apps/api compilado en
+#     el host (`dist/media`), sobre la imagen `dev` de Dockerfile.media (la del stack de desarrollo
+#     si ya existe; si no, se construye).
+# API y web corren en el host (tsx + vite preview); los levanta `stack/stack.ts`.
+# Nunca toca el stack de desarrollo (`arm-dev`) ni su base.
+name: inmo-e2e
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    environment:
+      POSTGRES_USER: e2e_super
+      POSTGRES_PASSWORD: ${E2E_DB_SUPER_PASSWORD:-e2e-local-super}
+      POSTGRES_DB: inmobiliaria_e2e
+    ports: ["127.0.0.1:${E2E_DB_PORT:-18370}:5432"]
+    tmpfs:
+      - /var/lib/postgresql:size=768m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U e2e_super -d inmobiliaria_e2e"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 768m
+    shm_size: 128m
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "1" }
+
+  media:
+    image: ${E2E_MEDIA_IMAGE:-arm-media-dev:latest}
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.media
+      target: dev
+    depends_on:
+      db: { condition: service_healthy }
+    working_dir: /app
+    command: ["node", "/app/dist/media-worker.mjs"]
+    environment:
+      # `test`: logs JSON sin pino-pretty (el bundle autocontenido no lo incluye).
+      NODE_ENV: test
+      LOG_LEVEL: warn
+      # Solo lo que lee su esquema (src/media-worker/env.ts). Rol propio de media: en E2E,
+      # como en desarrollo sin APP_MEDIA_PASSWORD, la conexión de app_admin (la API no necesita
+      # conceder las colas a app_media).
+      DATABASE_MEDIA_URL: ${E2E_MEDIA_DATABASE_ADMIN_URL:-}
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_PATH: /data/storage
+      MEDIA_TMP_DIR: /data/storage/.tmp
+    volumes:
+      - ${E2E_STORAGE:-./.storage}:/data/storage
+      - ${E2E_MEDIA_DIST:-../api/dist/media}:/app/dist:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4300/health >/dev/null"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+    mem_limit: 1g
+    cpus: 2.0
+    logging:
+      driver: json-file
+      options: { max-size: "5m", max-file: "1" }

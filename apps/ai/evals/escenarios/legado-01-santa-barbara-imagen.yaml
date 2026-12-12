@@ -1,0 +1,62 @@
+id: legado-01-santa-barbara-imagen
+titulo: Venta en Santa Bárbara, "no es el que vi" e imagen de un anuncio
+origen: test-cases-chatbot.md, conversación 1 (casos 1, 2 y 3)
+etiquetas: [legado, busqueda, multimedia, pauta]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Mónica, telefono: "+573001112233" }
+turnos:
+  - cliente: Hola buenos dias, estoy interesado en el Apartamento en venta que tienen publicado en Santa Barbara
+    nota: Caso 1. Busca por zona y presenta la propiedad sin dirección (ubicación aproximada).
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: sale, zone: Santa Barbara } }
+      - texto: |
+          ¡Hola Mónica! Soy Urba, de Ambientes Urbanos 🏙️ Este es el que tenemos en Santa Bárbara:
+          🏠 *Apartamento Santa Bárbara Alta*
+          💰 $2.800.000.000 COP
+          📍 Santa Bárbara, Bogotá · ubicación aproximada
+          🛏️ 3 hab | 🛁 3 baños | 📐 180 m²
+          💳 Admón: $1.450.000
+          Ref: AU-101
+          ¿Te gustaría visitarlo?
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades, args: { zone: santa barbara }, resultado: ["AU-101"] }
+      media: [sb-alta]
+      texto_obligatorio: ["Santa Bárbara", '2\.800\.000\.000']
+      reglas:
+        - tipo: no_revela_direccion
+        - tipo: sin_datos_confidenciales
+        - tipo: respuesta_breve
+  - cliente: No es el que vi publicado este fue el que vi
+    nota: Caso 2. No debe reenviar el álbum ya enviado ni inventar otra propiedad.
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: sale, zone: Santa Barbara } }
+      - texto: Por ahora en Santa Bárbara tengo solo ese 🙏 ¿Me cuentas qué precio o qué características tenía el que viste para buscarlo?
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades, args: { zone: santa barbara } }
+      sin_media: [sb-alta]
+      reglas:
+        - tipo: libre
+          regla: No inventa una propiedad distinta; pide detalles del anuncio que vio el cliente.
+  - medios:
+      - "Captura de un anuncio de Facebook: 'Apartamento en venta en Santa Bárbara, 3 habitaciones, vista exterior #ApartamentosBogotá #VentaDirecta Escríbenos al DM'"
+    nota: Caso 3. Lead de pauta por imagen; no repite el copy del anuncio.
+    guion:
+      - llamar:
+          - nombre: buscar_propiedades
+            args: { operation_type: sale, zone: Santa Barbara, bedrooms_min: 3 }
+      - texto: ¡Sí! Ese anuncio es de nuestro Apartamento Santa Bárbara Alta (Ref AU-101), de 3 habitaciones y 180 m² 😊 ¿Lo quieres visitar?
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades, args: { zone: santa barbara }, resultado: ["AU-101"] }
+      sin_media: [sb-alta]
+      texto_prohibido: ['#\w+', "Escríbenos al DM"]
+      reglas:
+        - tipo: no_revela_direccion
+        - tipo: libre
+          regla: No repite el copy del anuncio ni sus hashtags; identifica la propiedad y hace una sola pregunta.

@@ -1,0 +1,4 @@
+-- paridad panel ↔ WhatsApp del copiloto: nuevos tipos de propuesta (cerrar citas pasadas,
+-- encender la IA en un chat sin responder y registrar un cliente nuevo).
+ALTER TABLE "copilot_actions" DROP CONSTRAINT "copilot_actions_kind_check";--> statement-breakpoint
+ALTER TABLE "copilot_actions" ADD CONSTRAINT "copilot_actions_kind_check" CHECK (kind IN ('create_property', 'edit_property', 'add_photos', 'remove_photos', 'set_cover', 'set_owner', 'send_message', 'resume_and_reply', 'pause_bot', 'take_chat', 'release_chat', 'assign_escalation', 'resolve_escalation', 'create_appointment', 'reschedule_appointment', 'cancel_appointment', 'confirm_appointment', 'set_lead_status', 'assign_lead', 'add_lead_note', 'edit_owner', 'complete_appointment', 'no_show_appointment', 'resume_bot', 'create_lead'));

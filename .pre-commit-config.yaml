@@ -1,0 +1,48 @@
+# Ganchos de git (pre-commit): secretos, datos que nunca se versionan e
+# higiene básica. El formato y el lint del código los hace Biome/ruff (`npm run gate:static`).
+#
+#   uvx pre-commit install            # una vez por clon (gancho en .git/hooks/pre-commit)
+#   uvx pre-commit run --all-files    # revisión completa a mano
+#
+# gitleaks usa `.gitleaks.toml` (reglas por defecto + lista blanca de falsos positivos).
+
+repos:
+  # --- Gitleaks: secretos por patrones conocidos + entropía -----------------
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+        name: gitleaks (detectar secretos)
+
+  # --- Higiene básica de archivos ------------------------------------------
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-added-large-files
+        args: ['--maxkb=1024']
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: detect-private-key # llaves PEM/SSH
+      - id: check-json
+        # tsconfig admite comentarios (JSONC)
+        exclude: '(^|/)tsconfig[^/]*\.json$|^\.zed/'
+      - id: check-yaml
+        args: ['--allow-multiple-documents']
+
+  # --- Archivos que NUNCA se versionan (además de .gitignore) ---------------
+  # .env reales (solo `.env.example`), credenciales, descargas y volcados de `.cache/`
+  # (videos de muestra, volcados de datos), datos del mapa propio y volcados de base.
+  - repo: local
+    hooks:
+      - id: bloquear-archivos-prohibidos
+        name: bloquear .env, credenciales, .cache/ y datos (mapa, volcados, medios)
+        language: fail
+        entry: 'BLOQUEADO: este archivo no se versiona (ver .pre-commit-config.yaml y .gitignore)'
+        files: >-
+          (?x)(
+            (^|/)\.env$ | (^|/)\.env\.(?!example$)[^/]+$ | (^|/)[^/]+\.env$ |
+            (^|/)client_secret_[^/]*\.json$ | (^|/)(google-)?credentials\.json$ |
+            (^|/)credenciales\.txt$ | (^|/)id_(rsa|ed25519)[^/]*$ | \.(pem|key)$ |
+            ^\.cache/ | \.(pmtiles|mbtiles|osm\.pbf|pbf|dump|tgz)$ |
+            (^|/)photon_data/ | \.(mp4|mov|m4v|webm|mkv)$
+          )

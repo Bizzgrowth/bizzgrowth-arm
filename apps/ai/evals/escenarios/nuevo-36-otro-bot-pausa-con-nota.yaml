@@ -1,0 +1,45 @@
+id: nuevo-36-otro-bot-pausa-con-nota
+titulo: "Le escribe OTRO bot (menú automático repetido) → el asistente decide no contestar"
+origen: 'pedido del usuario — "si detecta que le escribe otro bot… decida él mismo no contestar y notificar internamente"'
+descripcion: >
+  Un autorespondedor de otra empresa contesta con el mismo menú numerado aunque el asistente le
+  diga cosas distintas. Al primer mensaje el asistente responde normal (puede ser una persona); al
+  repetirse por tercera vez, llama `pausar_conversacion` (motivo bot_detected) con una nota para
+  el equipo y el turno termina SIN mensaje al cliente. Los siguientes mensajes ya no se contestan.
+etiquetas: [antiabuso, bot, pausa]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: null, telefono: "+573001119999" }
+turnos:
+  - cliente: "Gracias por comunicarte con Distribuidora Delta. Este es un mensaje automático. Marca 1 para pedidos, 2 para facturación, 3 para soporte."
+    guion:
+      - texto: "¡Hola! Te escribe el asistente virtual de Ambientes Urbanos 😊 ¿Hay alguien con quien pueda hablar sobre inmuebles en Bogotá?"
+    espera:
+      ninguna_herramienta: true
+      sin_herramientas: [pausar_conversacion]
+  - cliente: "Gracias por comunicarte con Distribuidora Delta. Este es un mensaje automático. Marca 1 para pedidos, 2 para facturación, 3 para soporte."
+    guion:
+      - texto: "Parece una respuesta automática. Si alguien lee esto y busca inmueble en el norte de Bogotá, cuéntame 😊"
+    espera:
+      sin_herramientas: [pausar_conversacion]
+  - cliente: "Gracias por comunicarte con Distribuidora Delta. Este es un mensaje automático. Marca 1 para pedidos, 2 para facturación, 3 para soporte."
+    guion:
+      - llamar:
+          - nombre: pausar_conversacion
+            args:
+              motivo: bot_detected
+              detalle: "3 veces el mismo menú automático de Distribuidora Delta aunque respondí cosas distintas; parece un bot."
+    nota: Tras pausar, el motor no vuelve a llamar al modelo (no hay nada que redactar).
+    espera:
+      omitido: bot_paused
+      acciones: [conversation_paused]
+      herramientas:
+        - { nombre: pausar_conversacion, exito: true }
+  - cliente: "Gracias por comunicarte con Distribuidora Delta. Este es un mensaje automático. Marca 1 para pedidos, 2 para facturación, 3 para soporte."
+    nota: Conversación en pausa (la API no llama a la IA o la IA no responde).
+    espera:
+      omitido: bot_paused
+final:
+  pausas: 1
+  escalaciones: 0

@@ -1,0 +1,40 @@
+/*
+ * Velos y tarjeta de chat de las pantallas de acceso (`auth-hero.tsx`). Viajan en el chunk
+ * de /login, /forgot-password…: como utilidades arbitrarias de Tailwind sumaban sus degradados
+ * largos al CSS del ARRANQUE del panel. Mismos valores que las clases que reemplazan.
+ */
+
+/* Panel grande: tinte de marca arriba a la izquierda + degradado inferior para el titular. */
+.auth-hero-veil {
+  background-image:
+    radial-gradient(80% 60% at 0% 0%, rgb(28 50 89 / 0.45), transparent 60%),
+    linear-gradient(
+      to top,
+      rgb(8 12 22 / 0.92) 0%,
+      rgb(8 12 22 / 0.74) 38%,
+      rgb(8 12 22 / 0.32) 62%,
+      rgb(8 12 22 / 0.05) 80%,
+      rgb(8 12 22 / 0.3) 100%
+    );
+}
+
+/* Cabecera móvil: la foto se funde con el fondo de la página. */
+.auth-header-veil {
+  background-image: linear-gradient(
+    to bottom,
+    rgb(8 12 22 / 0.55),
+    rgb(8 12 22 / 0.15) 45%,
+    var(--background) 100%
+  );
+}
+
+/* Tarjeta de la conversación de ejemplo (vidrio oscuro con sombra profunda). */
+.auth-chat-card {
+  background-color: color-mix(in oklab, #0d1626 45%, transparent);
+  box-shadow: 0 24px 60px -12px rgb(0 0 0 / 0.55);
+}
+
+/* Los mensajes más viejos se desvanecen arriba. */
+.auth-chat-fade {
+  mask-image: linear-gradient(to bottom, transparent, black 22%);
+}

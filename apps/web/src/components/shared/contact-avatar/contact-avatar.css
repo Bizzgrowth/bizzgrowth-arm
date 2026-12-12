@@ -1,0 +1,41 @@
+/*
+ * Tonos del avatar del contacto (iniciales sobre degradado, uno por contacto; Bandeja y Leads). Viajan en el chunk de quien lo usa: como utilidades de Tailwind
+ * (`from-[oklch(…)] to-[oklch(…)]`) sumaban diez reglas al CSS del ARRANQUE del panel. Mismo
+ * degradado que `bg-gradient-to-br` (interpolado en oklab, paradas en 0 % y 100 %).
+ */
+.contact-tone-1,
+.contact-tone-2,
+.contact-tone-3,
+.contact-tone-4,
+.contact-tone-5 {
+  background-image: linear-gradient(
+    to bottom right in oklab,
+    var(--tone-from) 0%,
+    var(--tone-to) 100%
+  );
+}
+
+.contact-tone-1 {
+  --tone-from: oklch(0.72 0.12 160);
+  --tone-to: oklch(0.58 0.13 170);
+}
+
+.contact-tone-2 {
+  --tone-from: oklch(0.74 0.11 60);
+  --tone-to: oklch(0.62 0.14 45);
+}
+
+.contact-tone-3 {
+  --tone-from: oklch(0.7 0.12 260);
+  --tone-to: oklch(0.56 0.15 265);
+}
+
+.contact-tone-4 {
+  --tone-from: oklch(0.72 0.13 330);
+  --tone-to: oklch(0.58 0.15 340);
+}
+
+.contact-tone-5 {
+  --tone-from: oklch(0.72 0.1 210);
+  --tone-to: oklch(0.56 0.12 220);
+}

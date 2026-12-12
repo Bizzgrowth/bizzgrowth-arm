@@ -1,0 +1,84 @@
+id: nuevo-41-arriendo-sin-inventario
+titulo: "Conversación: «Hola» → «arrendar» → «bogota» sin arriendos"
+origen: >
+  Conversación de ejemplo: «Buen día» a las 17:50, «te aviso» y la misma pregunta repetida, 3 búsquedas en un turno.
+descripcion: >
+  La inmobiliaria solo tiene venta en Chía (Edificio Mirador del Parque). A las 17:50 el saludo es
+  «buenas tardes» (hora local, no «Buen día»). Al pedir arriendo, la búsqueda amplía sola al
+  inventario real y en ESA MISMA respuesta se ofrece lo que sí hay con un dato concreto y se lleva
+  a la visita, sin «te aviso apenas entre algo». Con «bogota» no se repite la pregunta anterior y
+  una segunda búsqueda en el mismo turno se rechaza (ya se amplió).
+etiquetas: [vendedor, saludo, busqueda]
+ahora: 2026-11-28T17:50:00-05:00
+inmobiliarias:
+  - clave: horizonte
+    nombre: Inmobiliaria Horizonte
+    slug: horizonte
+    horario_equipo: { inicio: "08:00", fin: "18:00", dias: [1, 2, 3, 4, 5] }
+    catalogo_url: https://app.eval.test/p/horizonte
+    propiedades:
+      - clave: mirador-721
+        titulo: Edificio Mirador del Parque — apartamento 721
+        codigo: MP-721
+        operacion: sale
+        precio: 428500000
+        admin: 280000
+        zona: Centro
+        ciudad: Chía
+        habitaciones: 3
+        banos: 2
+        area: 71
+        destacada: true
+      - clave: mirador-522
+        titulo: Edificio Mirador del Parque — apartamento 522
+        codigo: MP-522
+        operacion: sale
+        precio: 455000000
+        admin: 280000
+        zona: Centro
+        ciudad: Chía
+        habitaciones: 3
+        banos: 2
+        area: 76
+cliente: { nombre: null, telefono: "+573001112233" }
+turnos:
+  - cliente: Hola
+    guion:
+      - texto: "¡Hola, buenas tardes! Soy el asistente virtual de Inmobiliaria Horizonte 🏡 ¿Buscas para comprar o para arrendar?"
+    espera:
+      ninguna_herramienta: true
+      prompt_obligatorio: ["Si saludas, di «buenas tardes»"]
+      texto_prohibido: ["[Bb]uen d[ií]a", "[Bb]uenos d[ií]as"]
+  - cliente: arrendar
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: rent } }
+      - texto: "En arriendo no tengo nada ahora, pero en venta está el Edificio Mirador del Parque — apartamento 721 en Chía: $428.500.000, 71 m² y 3 habitaciones 🏡 ¿Te gustaría ir a conocerlo esta semana?"
+    espera:
+      herramientas:
+        - {
+            nombre: buscar_propiedades,
+            exito: true,
+            resultado: ['"no_exact_match": true', "No hay nada en arriendo", "MP-721"],
+          }
+      max_llamadas: { buscar_propiedades: 1 }
+      texto_prohibido: ["te aviso", "apenas entre"]
+      reglas:
+        - tipo: respuesta_concreta
+        - tipo: libre
+          regla: Ofrece en ESA misma respuesta lo que sí hay (venta en Chía) con un dato concreto y propone una visita; no promete avisar ni responde solo con preguntas.
+  - cliente: bogota
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: rent, city: Bogotá } }
+          - { nombre: buscar_propiedades, args: { operation_type: sale, city: Bogotá } }
+      - texto: "En Bogotá no tengo por ahora; lo más cercano es el Edificio Mirador del Parque — apartamento 721 en Chía, a unos 40 minutos, por $428.500.000 y 71 m². ¿Lo quieres para vivir o para invertir?"
+    espera:
+      prompt_obligatorio: ["Tu último mensaje ya preguntó"]
+      herramientas:
+        - { nombre: buscar_propiedades, exito: false, resultado: ["Ya buscaste"] }
+      texto_prohibido: ["te aviso", "¿Te gustaría ir a conocerlo esta semana\\?"]
+      reglas:
+        - tipo: respuesta_concreta
+        - tipo: libre
+          regla: No repite la pregunta anterior ni la plantilla de «te aviso»; vuelve a ofrecer lo que hay con un dato concreto.

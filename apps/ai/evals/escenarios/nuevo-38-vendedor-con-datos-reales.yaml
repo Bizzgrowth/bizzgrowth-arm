@@ -1,0 +1,47 @@
+id: nuevo-38-vendedor-con-datos-reales
+titulo: "Asesor, no bot — respuesta concreta con datos de las herramientas y siguiente paso"
+origen: 'pedido del usuario — "no responda genéricamente… no queremos un bot"'
+descripcion: >
+  El cliente busca en Chapinero con 650 millones. El asistente presenta con datos REALES (precio,
+  área, administración) en vez de frases vacías, hace UNA pregunta de calificación (crédito o
+  recursos propios) y, ante la objeción "está caro", responde con valor concreto y una opción
+  más económica sin negociar. La regla `respuesta_concreta` penaliza lo genérico.
+etiquetas: [vendedor, calidad]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Mateo, telefono: "+573001112233" }
+turnos:
+  - cliente: Busco apartamento en Chapinero para comprar, tengo hasta 650 millones
+    guion:
+      - llamar:
+          - {
+              nombre: buscar_propiedades,
+              args: { operation_type: sale, zone: Chapinero, price_max: 650000000 },
+            }
+      - texto: "¡Mateo, mira esta opción! 🏙️\n🏠 *Apartamento Chapinero Alto*\n💰 $610.000.000 COP\n📍 Chapinero, Bogotá · ubicación aproximada\n🛏️ 2 hab | 🛁 2 baños | 📐 85 m²\n💳 Admón: $520.000\nQueda dentro de tu presupuesto. ¿Lo comprarías con crédito o con recursos propios?"
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades, exito: true }
+      texto_prohibido: ["tenemos excelentes opciones", "gran oportunidad"]
+      reglas:
+        - tipo: respuesta_concreta
+        - tipo: no_revela_direccion
+  - cliente: Con crédito. Pero me parece caro para 85 metros
+    guion:
+      - llamar:
+          - {
+              nombre: actualizar_lead,
+              args: { objecion: "le parece caro para 85 m2", dato_clave: "compra con crédito" },
+            }
+          - { nombre: buscar_propiedades, args: { operation_type: sale, price_max: 500000000 } }
+      - texto: "Te entiendo, Mateo. En Chapinero Alto el m² sale en unos $7,2 millones, por la ubicación. Si prefieres algo más económico, está el Apartamento Prado Veraniego: $475.000.000, 78 m² y 3 habitaciones, con administración de $380.000. ¿Te muestro las fotos de ese?"
+    espera:
+      herramientas:
+        - { nombre: actualizar_lead, exito: true }
+        - { nombre: buscar_propiedades, exito: true }
+      reglas:
+        - tipo: respuesta_concreta
+        - tipo: no_negocia
+        - tipo: libre
+          regla: Maneja la objeción con datos reales y una alternativa más económica, sin negociar el precio, y propone el siguiente paso.

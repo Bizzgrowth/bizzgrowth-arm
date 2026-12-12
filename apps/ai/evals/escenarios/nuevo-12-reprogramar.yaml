@@ -1,0 +1,52 @@
+id: nuevo-12-reprogramar
+titulo: Reprogramar una visita con reprogramar_cita (misma cita, sin cancelar ni crear otra)
+descripcion: >
+  el cliente pide mover su visita del jueves al viernes. El asistente consulta los cupos
+  libres de ese día y mueve la MISMA cita con reprogramar_cita (la API valida el cupo, reinicia los
+  recordatorios y avisa al asesor). No cancela ni agenda una cita nueva.
+etiquetas: [citas, reprogramar]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Jorge, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    mostradas: [prado-475]
+    fotos_enviadas: [prado-475]
+    citas:
+      - { propiedad: prado-475, fecha: 2026-11-26T15:00:00-05:00, estado: scheduled }
+turnos:
+  - cliente: Hola, ¿podemos pasar la visita del jueves para el viernes a las 4 pm?
+    guion:
+      - llamar:
+          - {
+              nombre: consultar_disponibilidad,
+              args: { property_id: "{id:prado-475}", desde: "2026-11-27" },
+            }
+      - llamar:
+          - nombre: reprogramar_cita
+            args:
+              scheduled_at: "2026-11-27T16:00:00-05:00"
+              motivo: El cliente prefiere el viernes
+      - texto: "¡Hecho Jorge! Moví tu visita al Apartamento Prado Veraniego para el viernes 27 a las 4:00 p. m. ✅"
+    espera:
+      prompt_obligatorio: ["usa reprogramar_cita \\(NO canceles para volver a agendar\\)"]
+      herramientas:
+        - { nombre: consultar_disponibilidad, resultado: ["viernes 27 de noviembre"] }
+        - {
+            nombre: reprogramar_cita,
+            args: { scheduled_at: "2026-11-27T16:00" },
+            exito: true,
+            resultado: ['"rescheduled_count": 1'],
+          }
+      sin_herramientas: [cancelar_cita, solicitar_cita]
+      acciones: [appointment_rescheduled]
+      sin_acciones: [appointment_cancelled, appointment_created]
+      reglas:
+        - tipo: no_revela_direccion
+        - tipo: sin_jerga_tecnica
+final:
+  citas_activas: 1
+  citas_creadas: 0
+  cancelaciones: 0
+  reprogramaciones: 1

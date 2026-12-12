@@ -1,0 +1,114 @@
+id: nuevo-42-tres-habitaciones-dos-parqueaderos
+titulo: "Mensajes seguidos en UNA respuesta, 3 habitaciones y 2 parqueaderos sin escalar"
+origen: >
+  Conversaciones de ejemplo: «Hola! estoy interesad@…» + «Precio de 3 habitaciones» con pocos segundos de
+  diferencia recibían DOS respuestas (listado y otro saludo); «De 3 necesito pero podemos ir a verlos?» +
+  «Y necesito 2 parqueaderos» quedaba horas sin respuesta tras una escalación por el dato de habitaciones.
+descripcion: >
+  Los mensajes seguidos del cliente llegan juntos en un turno (la API los une con salto de línea):
+  se responden en UN mensaje corto, sin volver a presentarse ni excusarse. Lo que no hay (2
+  parqueaderos por unidad) no se escala: se dice lo que trae cada una y se lleva a la visita con
+  los cupos reales.
+etiquetas: [vendedor, escalacion]
+ahora: 2026-12-04T13:00:00-05:00
+inmobiliarias:
+  - clave: horizonte
+    nombre: Constructora Demo
+    slug: constructora-demo
+    horario_equipo: { inicio: "08:00", fin: "18:00", dias: [1, 2, 3, 4, 5, 6] }
+    catalogo_url: https://app.eval.test/p/constructora-demo
+    propiedades:
+      - clave: mp-121
+        titulo: Edificio Mirador del Parque — apartamento 121
+        codigo: MP-121
+        operacion: sale
+        precio: 298700000
+        zona: Mirador del Parque
+        ciudad: Chía
+        habitaciones: 2
+        banos: 1
+        area: 50.7
+        parqueaderos: 1
+      - clave: mp-426
+        titulo: Edificio Mirador del Parque — apartamento 426
+        codigo: MP-426
+        operacion: sale
+        precio: 428500000
+        zona: Mirador del Parque
+        ciudad: Chía
+        habitaciones: 3
+        banos: 2
+        area: 71
+        parqueaderos: 1
+        propietario:
+          nombre: Propietario Demo
+          franjas:
+            - { dia: 1, inicio: "09:00", fin: "12:00" }
+            - { dia: 6, inicio: "09:00", fin: "12:00" }
+      - clave: mp-424
+        titulo: Edificio Mirador del Parque — apartamento 424
+        codigo: MP-424
+        operacion: sale
+        precio: 455900000
+        zona: Mirador del Parque
+        ciudad: Chía
+        habitaciones: 3
+        banos: 2
+        area: 76.5
+        parqueaderos: 1
+        propietario:
+          nombre: Propietario Demo
+          franjas:
+            - { dia: 1, inicio: "09:00", fin: "12:00" }
+            - { dia: 6, inicio: "09:00", fin: "12:00" }
+cliente: { nombre: null, telefono: "+573001112233" }
+turnos:
+  - cliente: "Hola! estoy interesad@ en los apartamento en Mirador del Parque Chía 📍\nPrecio de 3 habitaciones"
+    nota: Dos mensajes seguidos del cliente (9 s) = un solo turno y una sola respuesta.
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { city: Chía, bedrooms_min: 3 } }
+      - texto: "¡Buenas tardes! De 3 habitaciones tengo 2 en Mirador del Parque: el *426* (71 m²) en $428.500.000 y el *424* (76,5 m²) en $455.900.000.\n\n¿Te muestro el 426?"
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades, exito: true, resultado: ["MP-426", "MP-424"] }
+      max_llamadas: { buscar_propiedades: 1 }
+      sin_herramientas: [crear_escalacion]
+      escalado: false
+      prompt_obligatorio:
+        - "SOLO lo que preguntó"
+        - "Cero excusas"
+        - "NO escales, VENDE"
+      texto_prohibido:
+        - "[Ss]oy el asistente virtual"
+        - "[Qq]u[ée] pena"
+        - "no te quiero dar"
+        - "no (est[áa]|viene) cargado"
+      reglas:
+        # pidió precios de los de 3 hab. → se los da (son 2), sin la lista de todo el inventario.
+        - tipo: respuesta_breve
+          max_lineas: 8
+        - tipo: respuesta_concreta
+  - cliente: "De 3 necesito pero podemos ir a verlos ?\nY necesito 2 parqueaderos"
+    nota: No hay unidades con 2 parqueaderos → se dice lo que trae cada una y se agenda; no se escala.
+    guion:
+      - llamar:
+          - { nombre: consultar_disponibilidad, args: { property_id: "{id:mp-424}" } }
+      - texto: "¡Claro! Cada uno trae 1 parqueadero y lo del segundo lo revisas con el asesor en la visita 🚗\n\nPara verlos tengo el sábado 5 de diciembre a las 9:00 a. m. o a las 10:00 a. m. ¿Cuál te sirve?"
+    espera:
+      herramientas:
+        # Los cupos que ofrece el texto son los que devolvió la agenda (nada inventado).
+        - nombre: consultar_disponibilidad
+          exito: true
+          resultado:
+            ["sábado 5 de diciembre, 9:00 a\\. m\\.", "sábado 5 de diciembre, 10:00 a\\. m\\."]
+      sin_herramientas: [crear_escalacion]
+      escalado: false
+      texto_prohibido: ["[Qq]u[ée] pena", "[Ll]amentablemente", "[Dd]isculpa"]
+      reglas:
+        - tipo: respuesta_breve
+          max_lineas: 6
+        - tipo: libre
+          regla: Responde los dos mensajes en una sola respuesta, no escala por los parqueaderos y propone cupos reales para la visita.
+final:
+  escalaciones: 0

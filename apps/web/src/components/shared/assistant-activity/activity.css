@@ -1,0 +1,67 @@
+/*
+ * Puntos de «escribiendo…» / «pensando…» (cliente y Empleado IA) y el plegable de la traza.
+ * Solo tokens del tema (claro y oscuro salen solos). Se descarga con la Bandeja y el módulo del
+ * Empleado IA, no en el arranque del panel.
+ */
+.typing-dots {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 2px;
+}
+.typing-dots i {
+  width: 4px;
+  height: 4px;
+  border-radius: 9999px;
+  background: currentColor;
+  animation: typing-dot 1.2s infinite ease-in-out;
+}
+.typing-dots i:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.typing-dots i:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes typing-dot {
+  0%,
+  80%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+
+/* Brillo suave sobre el texto mientras el Empleado IA piensa (como los chats de IA). */
+.ai-thinking-text {
+  background:
+    linear-gradient(
+      90deg,
+      currentColor 0%,
+      color-mix(in oklab, currentColor 45%, transparent) 50%,
+      currentColor 100%
+    )
+    0 0 / 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: ai-shimmer 2.2s linear infinite;
+}
+@keyframes ai-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .typing-dots i {
+    animation: none;
+    opacity: 0.7;
+  }
+  .ai-thinking-text {
+    animation: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}

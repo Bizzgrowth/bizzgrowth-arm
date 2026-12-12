@@ -1,0 +1,72 @@
+# syntax=docker/dockerfile:1
+# API (Hono) + migrador (`node dist/migrate.mjs`, servicio one-shot `migrate`).
+# Contexto de build: raíz del repositorio.
+#   docker build -f infra/docker/Dockerfile.api -t arm-api:local .
+#
+# Tamaño (7.3): la API se empaqueta AUTOCONTENIDA (apps/api/tsdown.config.ts) y la imagen final es
+# Alpine + el binario de Node (sin npm/yarn/corepack) + el bundle + los únicos paquetes nativos que
+# no se pueden incrustar (`API_EXTERNALS`, hoy solo @node-rs/argon2). Sin node_modules del monorepo.
+
+# Misma versión de Alpine en las dos bases: el binario de Node se copia tal cual (musl + libstdc++).
+ARG NODE_IMAGE=node:24-alpine3.24
+ARG ALPINE_IMAGE=alpine:3.24
+
+# Binario de Node sin información de depuración de C++ (132 → 115 MB). Las trazas de JavaScript
+# (y los source maps) no cambian; solo se pierden símbolos para depurar fallos nativos con gdb.
+FROM ${NODE_IMAGE} AS node
+RUN apk add --no-cache binutils && strip --strip-unneeded /usr/local/bin/node
+
+# ---- Compilación (todas las dependencias del workspace) ----
+FROM ${NODE_IMAGE} AS build
+WORKDIR /app
+COPY package.json package-lock.json ./
+COPY apps/api/package.json apps/api/
+COPY apps/web/package.json apps/web/
+COPY packages/contracts/package.json packages/contracts/
+RUN --mount=type=cache,target=/root/.npm npm ci --workspace @inmobiliaria/api --no-audit --no-fund
+COPY tsconfig.base.json ./
+COPY packages/contracts packages/contracts
+COPY apps/api apps/api
+RUN npm run build --workspace @inmobiliaria/api
+
+# ---- Dependencias de ejecución: solo los externos del bundle, verificados contra el lockfile ----
+FROM ${NODE_IMAGE} AS deps-prod
+WORKDIR /deps
+COPY infra/docker/prod-deps.mjs /tmp/prod-deps.mjs
+COPY package-lock.json /tmp/package-lock.json
+COPY apps/api/tsdown.config.ts /tmp/tsdown.config.ts
+# --ignore-scripts: @node-rs/argon2 trae el binario precompilado como paquete opcional por
+# plataforma (linux-x64-musl); no compila nada. Se quitan .d.ts, mapas y documentación.
+RUN --mount=type=cache,target=/root/.npm \
+    node /tmp/prod-deps.mjs prepare /tmp/package-lock.json /tmp/tsdown.config.ts /deps \
+ && npm install --omit=dev --ignore-scripts --no-audit --no-fund \
+ && node /tmp/prod-deps.mjs verify /tmp/package-lock.json /deps \
+ && find node_modules \( -name '*.d.ts' -o -name '*.map' -o -iname 'README*' -o -iname 'CHANGELOG*' \) -type f -delete \
+ && rm -f package.json package-lock.json node_modules/.package-lock.json
+
+# ---- Base de ejecución: Alpine + Node (sin gestores de paquetes) ----
+FROM ${ALPINE_IMAGE} AS node-runtime
+# Usuario `node` con el MISMO uid/gid (1000) que la imagen oficial: el volumen de archivos
+# subidos ya tiene ese dueño en todos los entornos (permisos del almacenamiento).
+RUN apk add --no-cache libstdc++ \
+ && addgroup -g 1000 node \
+ && adduser -u 1000 -G node -s /bin/sh -D node
+COPY --from=node /usr/local/bin/node /usr/local/bin/node
+
+# ---- Imagen final ----
+FROM node-runtime AS runtime
+ENV NODE_ENV=production
+WORKDIR /app/apps/api
+COPY --from=deps-prod --chown=node:node /deps/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/apps/api/dist ./dist
+# Migraciones SQL para `node dist/migrate.mjs` (servicio one-shot `migrate`).
+COPY --from=build --chown=node:node /app/apps/api/src/db/migrations ./dist/migrations
+# Lista local de contraseñas comunes (política de contraseñas, src/auth/password-policy.ts).
+COPY --from=build --chown=node:node /app/apps/api/src/auth/data/common-passwords.txt.gz ./dist/auth-data/
+# Volumen de archivos subidos (driver local): debe pertenecer al usuario sin privilegios.
+RUN mkdir -p /data/storage && chown node:node /data/storage
+USER node
+EXPOSE 4100
+HEALTHCHECK --interval=15s --timeout=3s --start-period=10s --retries=3 \
+  CMD wget -qO- http://127.0.0.1:4100/health >/dev/null || exit 1
+CMD ["node", "--enable-source-maps", "dist/index.mjs"]

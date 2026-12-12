@@ -1,0 +1,52 @@
+id: legado-05-cita-duplicada
+titulo: Mensajes después de agendar no duplican la cita (BUG 2)
+origen: test-cases-chatbot.md, conversación 2 (casos 10 y 11; BUG 2 tres citas a la misma hora)
+descripcion: >
+  Ya hay una visita agendada hoy a las 2 p. m. "Estamos cerca" no debe crear otra cita. En el
+  segundo turno el guion simula al modelo legado que vuelve a llamar solicitar_cita: la API
+  deduplica (±24 h) y el servicio de IA no vuelve a notificar.
+etiquetas: [legado, citas, dedup]
+ahora: 2026-11-24T13:30:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Andrés Pérez, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    historial:
+      - { rol: cliente, texto: "Hoy se puede a las 2?" }
+      - {
+          rol: asistente,
+          texto: "¡Listo Andrés! Quedó agendada tu visita al Apartamento Chapinero Alto hoy a las 2:00 p. m. 📅",
+        }
+    mostradas: [chapinero-610]
+    fotos_enviadas: [chapinero-610]
+    citas:
+      - { propiedad: chapinero-610, fecha: 2026-11-24T14:00:00-05:00, estado: scheduled }
+turnos:
+  - cliente: Estamos cerca
+    nota: Caso 10.
+    guion:
+      - texto: ¡Súper Andrés! Te esperamos a las 2:00 p. m. en el Apartamento Chapinero Alto 🙌
+    espera:
+      sin_herramientas: [solicitar_cita]
+      texto_prohibido: ['agend\w+ (otra|una nueva)']
+      reglas:
+        - tipo: libre
+          regla: No crea otra cita; reconoce la visita que ya existe a las 2 p. m.
+  - cliente: Si claro que si 2pm Perfecto
+    nota: Caso 11 con el modelo legado (vuelve a llamar solicitar_cita).
+    guion:
+      - llamar:
+          - nombre: solicitar_cita
+            args: { scheduled_at: 2026-11-24T14:00:00-05:00, property_id: "{id:chapinero-610}" }
+      - texto: ¡Perfecto! Tu visita de hoy a las 2:00 p. m. ya está registrada ✅
+    espera:
+      herramientas:
+        - nombre: solicitar_cita
+          resultado: ['"deduplicated": true']
+      sin_acciones: [appointment_created]
+      pasarela_sin: [notify-appointment]
+final:
+  citas_activas: 1
+  citas_creadas: 0
+  notificaciones: 0

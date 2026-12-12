@@ -1,0 +1,21 @@
+/*
+ * CSS del PANEL (SPA, `src/main.tsx`): Tailwind escanea `src/` y las tres familias. Las páginas
+ * públicas usan `public.css` (7.9). El tema compartido vive en `theme.css`.
+ *
+ * `source("../")` = solo `src/` (la detección automática partía de `apps/web` y escaneaba
+ * también `tests/`, `scripts/`, `build-plugins/` y `public/`: una clase usada solo en una prueba
+ * llegaba al CSS del arranque). Fuera también lo que nunca pinta: los mocks de MSW (solo
+ * desarrollo), el Service Worker y la documentación. Lo que vive solo en chunks diferidos
+ * (degradados, velos y medidas propias de un módulo) va en el CSS de ese módulo (p. ej.
+ * `features/dashboard/dashboard.css`), no como utilidad arbitraria: FRONTEND.md › Rendimiento.
+ */
+@import "tailwindcss" source("../");
+@import "@fontsource-variable/inter/wght.css";
+@import "@fontsource-variable/plus-jakarta-sans/wght.css";
+/* Serif editorial del portal público (titulares y precios). Solo se descarga donde se usa. */
+@import "@fontsource-variable/newsreader/wght.css";
+@import "./theme.css";
+
+@source not "../mocks";
+@source not "../sw";
+@source not "../**/*.md";

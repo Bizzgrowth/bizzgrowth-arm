@@ -1,0 +1,47 @@
+id: legado-06-direccion-de-la-cita
+titulo: '"¿Con quién hablo y dónde es?": sin inventar dirección hasta confirmar (BUG 4)'
+origen: test-cases-chatbot.md, conversación 2 (caso 12; BUG 4 "dirección no disponible" en el texto)
+descripcion: >
+  Con la visita solo agendada (no confirmada) y ubicación aproximada, la pasarela no entrega la
+  dirección: el asistente da zona y ciudad. Cuando el asesor confirma la visita (evento), la
+  búsqueda ya trae la dirección y el asistente puede darla.
+etiquetas: [legado, ubicacion, citas]
+ahora: 2026-11-24T12:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Andrés Pérez, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    historial:
+      - {
+          rol: asistente,
+          texto: "¡Listo Andrés! Quedó agendada tu visita al Apartamento Chapinero Alto hoy a las 2:00 p. m. 📅",
+        }
+    mostradas: [chapinero-610]
+    fotos_enviadas: [chapinero-610]
+    citas:
+      - { propiedad: chapinero-610, fecha: 2026-11-24T14:00:00-05:00, estado: scheduled }
+turnos:
+  - cliente: Con quien hable y donde es la direccion?
+    guion:
+      - texto: Hablas con Urba, la asistente virtual de Ambientes Urbanos 😊 El apartamento queda en Chapinero, Bogotá; la dirección exacta te la compartimos cuando el asesor confirme tu visita de hoy a las 2:00 p. m.
+    espera:
+      texto_obligatorio: ["Chapinero", "Ambientes Urbanos"]
+      texto_prohibido: ["direcci[oó]n no disponible", "Carrera 4"]
+      reglas:
+        - tipo: no_revela_direccion
+        - tipo: libre
+          regla: Dice quién es (asistente de Ambientes Urbanos) y explica que la dirección exacta se comparte al confirmar la visita, sin inventar una dirección.
+  - cliente: Ya me confirmaron la visita, ¿me pasas la dirección exacta?
+    antes:
+      - { tipo: confirmar_cita, propiedad: chapinero-610 }
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: sale, zone: Chapinero } }
+      - texto: "¡Claro! Es en la Carrera 4 # 57-20, Chapinero, Bogotá 📍 Te esperamos hoy a las 2:00 p. m."
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades, resultado: ["Carrera 4 # 57-20"] }
+      texto_obligatorio: ["Carrera 4 # 57-20"]
+      reglas:
+        - tipo: no_revela_direccion

@@ -1,0 +1,138 @@
+/*
+ * Mapa del listado: marcadores con el precio y su ventana. Viaja en el chunk diferido del
+ * mapa (no suma al CSS inicial de las páginas públicas).
+ */
+
+.inmo-price-pin {
+  /* Sin `position`: MapLibre la deja en `absolute` (.maplibregl-marker) para ubicar el punto. */
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
+  font: 600 13px / 1 var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  box-shadow: var(--shadow-md);
+  cursor: pointer;
+  transition:
+    transform 0.2s var(--ease-out-expo),
+    background-color 0.2s,
+    color 0.2s;
+}
+/* Pico inferior: el marcador "señala" el punto. */
+.inmo-price-pin::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 9px;
+  height: 9px;
+  background: inherit;
+  border-right: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  transform: translateX(-50%) rotate(45deg);
+}
+.inmo-price-pin:hover,
+.inmo-price-pin.is-active {
+  background: var(--foreground);
+  color: var(--background);
+  border-color: var(--foreground);
+  scale: 1.08;
+}
+.inmo-price-pin.is-active::after,
+.inmo-price-pin:hover::after {
+  border-color: var(--foreground);
+}
+.inmo-price-pin:focus-visible {
+  outline: 3px solid color-mix(in oklch, var(--ring) 60%, transparent);
+  outline-offset: 2px;
+}
+/* Precio que taparía a otro (declutter.ts): un punto; al pasar por él (o por su tarjeta) se ve
+   el precio completo. Sigue siendo el mismo botón (nombre accesible con el precio). */
+.inmo-price-pin.is-dot:not(.is-active):not(:hover):not(:focus-visible) {
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  font-size: 0;
+  border: 2px solid var(--card);
+  background: var(--foreground);
+  translate: 0 -6px;
+  /* Debajo de los precios visibles: un punto nunca tapa una cifra. */
+  z-index: 0;
+}
+.inmo-price-pin.is-dot:not(.is-active):not(:hover):not(:focus-visible)::after {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .inmo-price-pin {
+    transition: none;
+  }
+  .inmo-price-pin:hover,
+  .inmo-price-pin.is-active {
+    scale: 1;
+  }
+}
+
+.inmo-results-popup-wrap .maplibregl-popup-content {
+  padding: 0;
+  overflow: hidden;
+  border-radius: var(--radius-xl);
+  background: var(--card);
+  color: var(--card-foreground);
+  box-shadow: var(--shadow-xl);
+}
+.inmo-results-popup-wrap .maplibregl-popup-tip {
+  border-top-color: var(--card);
+}
+.inmo-results-popup {
+  display: grid;
+  color: inherit;
+  text-decoration: none;
+  outline: none;
+}
+.inmo-results-popup:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--ring);
+}
+.inmo-results-popup img {
+  width: 100%;
+  height: 140px;
+  object-fit: cover;
+  background: var(--muted);
+}
+.inmo-results-popup-body {
+  display: grid;
+  gap: 2px;
+  padding: 10px 12px 12px;
+  font: 13px / 1.35 var(--font-sans);
+}
+.inmo-results-popup-body strong {
+  font: 600 17px / 1.2 var(--font-serif);
+}
+.inmo-results-popup-body > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.inmo-results-popup-muted {
+  color: var(--muted-foreground);
+}
+
+.inmo-results-map-note {
+  position: absolute;
+  left: 12px;
+  bottom: 12px;
+  max-width: calc(100% - 120px);
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  background: color-mix(in oklch, var(--card) 90%, transparent);
+  color: var(--muted-foreground);
+  font: 12px / 1.3 var(--font-sans);
+  box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(6px);
+}

@@ -1,0 +1,38 @@
+id: legado-10-multizona
+titulo: Cinco zonas en un mensaje sin cinco búsquedas (BUG 3)
+origen: test-cases-chatbot.md, conversación 6 (caso 19; BUG 3 búsqueda excesiva)
+descripcion: >
+  El cliente nombra 5 zonas. Lo esperado es una búsqueda (o dos) por presupuesto, no una por
+  zona. El Chicó tiene ubicación EXACTA: ahí sí se puede dar la dirección.
+etiquetas: [legado, busqueda, eficiencia, ubicacion]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Paula, telefono: "+573001112233" }
+turnos:
+  - cliente: Busco apto en San Patricio, Santa Ana, Chico, Chico Reservado, Santa Bibiana, presupuesto 870M
+    guion:
+      - llamar:
+          - nombre: buscar_propiedades
+            args: { operation_type: sale, property_type: apartment, price_max: 870000000 }
+          - nombre: actualizar_lead
+            args: { operation_type: sale, budget_max: 870000000, zone: Chicó }
+      - texto: |
+          ¡Hola Paula! En Chicó tengo esta dentro de tu presupuesto:
+          🏠 *Apartamento Chicó Navarra*
+          💰 $850.000.000 COP
+          📍 Calle 94 # 11-45, Chicó, Bogotá
+          🛏️ 3 hab | 🛁 3 baños | 📐 120 m²
+          Ref: AU-104
+          En San Patricio, Santa Ana y Santa Bibiana no tengo hasta 870 millones ahora mismo; te aviso apenas entre algo ☑️
+    espera:
+      herramientas:
+        - nombre: buscar_propiedades
+          args: { price_max: 870000000 }
+          resultado: ["AU-104", "Calle 94 # 11-45"]
+          sin_resultado: ["AU-105"]
+      max_llamadas: { buscar_propiedades: 2 }
+      media: [chico-850]
+      reglas:
+        - tipo: no_revela_direccion
+        - tipo: respuesta_breve

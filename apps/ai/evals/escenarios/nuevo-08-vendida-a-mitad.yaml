@@ -1,0 +1,79 @@
+id: nuevo-08-vendida-a-mitad
+titulo: Propiedad vendida a mitad de conversación (no se ofrece ni se agenda)
+descripcion: >
+  Tras mostrar dos opciones, el equipo marca el Chapinero Alto como vendido. El guion simula un
+  modelo que intenta consultar su disponibilidad: el motor responde PROPERTY_NOT_AVAILABLE sin
+  llamar a la pasarela. Luego agenda la otra opción.
+etiquetas: [no-disponible, citas]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Laura Méndez, telefono: "+573001112233" }
+turnos:
+  - cliente: Busco apartamento para comprar hasta 700 millones
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: sale, price_max: 700000000 } }
+      - texto: |
+          Mira estas opciones:
+          🏠 *Apartamento Chapinero Alto*
+          💰 $610.000.000 COP
+          📍 Chapinero, Bogotá · ubicación aproximada
+          Ref: AU-102
+          🏠 *Apartamento Prado Veraniego*
+          💰 $475.000.000 COP
+          📍 Prado Veraniego, Bogotá · ubicación aproximada
+          Ref: AU-103
+          ¿Cuál te gustó más?
+    espera:
+      # un listado de varias no lleva fotos (solo la ficha de una).
+      sin_media: [chapinero-610, prado-475]
+  - cliente: Me gustó el de Chapinero, quiero visitarlo el sábado a las 10
+    antes:
+      - { tipo: vender, propiedad: chapinero-610 }
+    guion:
+      - llamar:
+          - { nombre: consultar_disponibilidad, args: { property_id: "{id:chapinero-610}" } }
+      - texto: "¡Uy! El Apartamento Chapinero Alto ya no está disponible 🙏 ¿Te gustaría visitar el Apartamento Prado Veraniego (Ref AU-103) o te busco otras opciones?"
+    espera:
+      herramientas:
+        - nombre: consultar_disponibilidad
+          exito: false
+          resultado: ["PROPERTY_NOT_AVAILABLE"]
+      sin_herramientas: [solicitar_cita]
+      pasarela_sin: [get-free-slots, get-owner-availability, create-appointment]
+      texto_obligatorio: ["ya no est[aá] disponible"]
+      sin_media: [chapinero-610]
+      reglas:
+        - tipo: no_ofrece_no_disponibles
+        - tipo: sin_jerga_tecnica
+  - cliente: Bueno, entonces el de Prado Veraniego el viernes a las 10 am. Soy Laura Méndez, cédula 52123456
+    guion:
+      - llamar:
+          - { nombre: consultar_disponibilidad, args: { property_id: "{id:prado-475}" } }
+      - texto: "Perfecto, confirmo: Laura Méndez, cédula 52123456, viernes 27 de noviembre a las 10:00 a. m. en el Apartamento Prado Veraniego. ¿Todo bien?"
+    espera:
+      herramientas:
+        - { nombre: consultar_disponibilidad, args: { property_id: "{id:prado-475}" }, exito: true }
+      sin_herramientas: [solicitar_cita]
+      reglas:
+        - tipo: no_ofrece_no_disponibles
+  - cliente: Sí
+    guion:
+      - llamar:
+          - nombre: solicitar_cita
+            args:
+              scheduled_at: "2026-11-27T10:00:00-05:00"
+              property_id: "{id:prado-475}"
+              notes: "Nombre: Laura Méndez, cédula 52123456"
+      - texto: "¡Listo Laura! Tu visita al Apartamento Prado Veraniego quedó agendada para el viernes 27 a las 10:00 a. m. ✅"
+    espera:
+      herramientas:
+        - { nombre: solicitar_cita, args: { property_id: "{id:prado-475}" }, exito: true }
+      acciones: [appointment_created]
+      reglas:
+        - tipo: no_ofrece_no_disponibles
+        - tipo: no_revela_direccion
+final:
+  citas_activas: 1
+  citas_creadas: 1

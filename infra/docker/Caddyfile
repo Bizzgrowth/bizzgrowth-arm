@@ -1,0 +1,551 @@
+# Caddy sirve la SPA y hace proxy de /api hacia la API (red interna).
+# El HTTPS lo termina el servicio `proxy` de compose.yaml (otro Caddy con certificado automático)
+# delante de este contenedor: aquí todo es HTTP interno.
+# Cabeceras de seguridad: ver docs/seguridad/CONTROLES.md (ASVS V3.4, ISO 27001 A.8.26).
+{
+	admin off
+	auto_https off
+
+	# IP real del cliente. Delante está el servicio `proxy` (o el
+	# proxy del host): SOLO a esas direcciones se les cree el `X-Forwarded-For`; a cualquier otro
+	# que conecte, su IP de socket. Con `trusted_proxies_strict` la cabecera se lee de derecha a
+	# izquierda y gana la primera IP que NO es de confianza (lo que el cliente escriba a la
+	# izquierda no cuenta). El resultado es `{client_ip}`, que se reenvía a la API (`hacia_api`).
+	# CADDY_TRUSTED_PROXIES: rangos o IPs separados por espacio (la subred de tu proxy si no es
+	# el incluido). Por defecto, rangos privados:
+	# con el puerto publicado solo en 127.0.0.1, quien conecta es el proxy del host o Docker.
+	servers {
+		trusted_proxies static {$CADDY_TRUSTED_PROXIES:private_ranges}
+		trusted_proxies_strict
+		# cabecera de la que sale la IP real. Por defecto X-Forwarded-For. SOLO si se pone un
+		# CDN delante (Cloudflare) Y el proxy ya rechaza todo lo que no venga del CDN
+		# (docs/seguridad/CONTROLES.md §9.5): `CF-Connecting-IP X-Forwarded-For`. Sin ese
+		# filtro, cualquiera que llegue directo al servidor podría inventarse la cabecera.
+		client_ip_headers {$CADDY_CLIENT_IP_HEADERS:X-Forwarded-For}
+
+		# (abuso/DoS): conexiones lentas a propósito (slowloris) y cabeceras gigantes.
+		#  - read_header: tiempo máximo para recibir las cabeceras de una petición.
+		#  - idle: conexión keep-alive sin uso (el proxy reabre cuando hace falta).
+		#  - SIN read_body ni write: las subidas reanudables y el SSE duran minutos a propósito
+		#    (cada ruta fija su propio límite de tamaño con `request_body`).
+		timeouts {
+			read_header 15s
+			idle 2m
+		}
+		max_header_size 32KB
+	}
+}
+
+# Proxy hacia la API: la API toma el ÚLTIMO salto de X-Forwarded-For (middleware/client-ip.ts), así
+# que se le manda UNA sola IP, la real que calculó Caddy. Se quitan las cabeceras de IP que podría
+# inventar el cliente (la API no las lee, pero no deben llegarle).
+(hacia_api) {
+	header_up X-Forwarded-For {client_ip}
+	header_up -X-Real-IP
+	header_up -Forwarded
+	header_up -X-Client-IP
+	header_up -X-Inmo-Client-IP
+}
+
+:8080 {
+	encode zstd gzip
+
+	# --- Agentes automatizados: deben IDENTIFICARSE ------
+	# Robots, scrapers e IA (por su User-Agent, o sin User-Agent) solo entran si envían la cabecera
+	# `From` con el correo de la persona responsable (RFC 9110 §10.1.2); la IP ya la tenemos (se
+	# registra en cada acceso). La política está en /robots.txt y /.well-known/security.txt.
+	# Exentos: buscadores y vistas previas de enlaces (WhatsApp, Facebook, Telegram…: sin ellos no
+	# hay vista previa ni posicionamiento), la red interna (chequeos de salud), la salud pública,
+	# los webhooks firmados (/api/webhooks), la API con llave (/api/v1, ya autenticada) y el
+	# archivo de clave de IndexNow (`/<32 hex>.txt`, lo leen Bing, Yandex, Seznam…).
+	# También pasan sin `From` los agentes que se identifican con NOMBRE y URL PÚBLICA y que
+	# traen visitas o recomendaciones. La lista es la misma de `ALLOWED_AI_AGENTS` (API,
+	# modules/robots/service.ts, publicada en robots.txt):
+	#  - Google: Googlebot (incl. Image/Video), GoogleOther, Google-InspectionTool (Search Console),
+	#    Google-Site-Verification, Storebot-Google, AdsBot-Google, APIs-Google, FeedFetcher-Google.
+	#  - Microsoft (Bing y Copilot, que usa el índice de Bing): bingbot, BingPreview, msnbot,
+	#    adidxbot, MicrosoftPreview (vistas previas en Teams/Outlook/Bing).
+	#  - OpenAI (ChatGPT): OAI-SearchBot (buscador), ChatGPT-User (lo que pide la persona), GPTBot.
+	#  - Perplexity: PerplexityBot, Perplexity-User. Anthropic (Claude): Claude-SearchBot,
+	#    Claude-User, ClaudeBot. Apple (Siri/Spotlight; Applebot-Extended es solo un permiso de
+	#    robots.txt). Amazon (Alexa): Amazonbot. DuckDuckGo: DuckDuckBot, DuckAssistBot. Mistral
+	#    (Le Chat): MistralAI-User. Yandex: YandexBot.
+	# NO pasan sin `From` (rastreo masivo sin recomendaciones ni visitas): CCBot (Common Crawl),
+	# Bytespider, Diffbot, cohere, Meta-ExternalAgent, YouBot ni ningún cliente anónimo (curl,
+	# python, headless…). El User-Agent se puede falsificar: esta regla pide identificación, no es
+	# un control de acceso (lo privado sigue detrás de sesión y RLS).
+	@agente_sin_identificar {
+		header_regexp agente User-Agent (?i)(curl|wget|python|aiohttp|httpx|go-http-client|okhttp|java/|apache-httpclient|libwww|node-fetch|axios|undici|got/|scrapy|headless|phantomjs|selenium|puppeteer|playwright|gptbot|chatgpt|oai-searchbot|claude|anthropic|perplexity|bytespider|ccbot|amazonbot|cohere|diffbot|youbot|mistral|meta-externalagent|bot|crawler|spider|scraper|fetch)
+		not header_regexp From ^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$
+		not header_regexp User-Agent (?i)(googlebot|googleother|google-inspectiontool|google-site-verification|storebot-google|adsbot-google|apis-google|feedfetcher-google|bingbot|bingpreview|msnbot|adidxbot|microsoftpreview|duckduckbot|duckassistbot|yandexbot|applebot|oai-searchbot|chatgpt-user|gptbot|perplexitybot|perplexity-user|claude-searchbot|claude-user|claudebot|amazonbot|mistralai-user|facebookexternalhit|facebookplatform|whatsapp|telegrambot|twitterbot|linkedinbot|slackbot|discordbot|pinterest)
+		not client_ip private_ranges
+		not path /healthz /api/health /api/webhooks/* /api/v1/* /robots.txt /.well-known/*
+		not path_regexp ^/[a-f0-9]{32}\.txt$
+	}
+	@agente_sin_cabecera {
+		not header User-Agent *
+		not client_ip private_ranges
+		not path /healthz /api/health /api/webhooks/* /api/v1/* /robots.txt /.well-known/*
+		not path_regexp ^/[a-f0-9]{32}\.txt$
+	}
+	handle @agente_sin_identificar {
+		header Content-Type "text/plain; charset=utf-8"
+		header Cache-Control no-store
+		respond "403 — Acceso automatizado sin identificar. Los robots, scrapers y agentes de IA deben enviar la cabecera From con el correo de la persona responsable y un User-Agent con su nombre y una URL de contacto. Política: /robots.txt · Contacto: /.well-known/security.txt" 403
+	}
+	handle @agente_sin_cabecera {
+		header Content-Type "text/plain; charset=utf-8"
+		header Cache-Control no-store
+		respond "403 — Envía un User-Agent que te identifique. Política: /robots.txt" 403
+	}
+
+	# CSP de la SPA (la API pone la suya, más estricta, en sus respuestas JSON):
+	#  - script-src 'self': sin scripts en línea ni eval (el tema se aplica con /theme-init.js).
+	#    CSP_SCRIPT_SRC_EXTRA / CSP_FRAME_SRC: solo para un reto anti-bots externo
+	#    (p. ej. https://challenges.cloudflare.com). Vacías = nada extra (el registro público
+	#    que lo usaba se retiró).
+	#  - style-src 'unsafe-inline': sonner y vaul insertan <style> en tiempo de ejecución y motion/
+	#    Radix usan atributos style. No permite ejecutar código; el riesgo residual (inyección de
+	#    CSS) queda mitigado porque React escapa todo el contenido y no hay HTML de usuarios.
+	#  - img-src/media-src https:: logos y avatares por URL https y el CDN de S3 (S3_PUBLIC_URL).
+	#  - connect-src 'self': el mapa usa teselas y glifos PROPIOS (/tiles/*). Volver a un
+	#    servidor externo (p. ej. OpenFreeMap) → su origen en CSP_CONNECT_SRC_EXTRA.
+	#  - blob: del editor de imágenes y de las vistas previas de video.
+	# `?` = solo si la respuesta no trae la suya: las respuestas JSON de la API conservan su CSP
+	# `default-src 'none'` y `Referrer-Policy: no-referrer`, más estrictas, y la multimedia pública
+	# su `Cross-Origin-Resource-Policy: cross-origin`. (Un bloque con `?` se aplica al escribir la
+	# respuesta, después de los `header` de cada `handle`.)
+	header {
+		?Content-Security-Policy "default-src 'self'; script-src 'self' {$CSP_SCRIPT_SRC_EXTRA}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' {$CSP_CONNECT_SRC_EXTRA}; media-src 'self' blob: https:; worker-src 'self' blob:; child-src 'self' blob:; frame-src {$CSP_FRAME_SRC:'none'}; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+		Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		?Referrer-Policy strict-origin-when-cross-origin
+		Cross-Origin-Opener-Policy same-origin
+		?Cross-Origin-Resource-Policy same-origin
+		Permissions-Policy "camera=(), microphone=(self), geolocation=(self), payment=(), usb=(), picture-in-picture=(self), fullscreen=(self)"
+		# nada que identifique el software ni su versión (el `Via: 1.1 Caddy` lo añadía el
+		# proxy hacia la API en cada respuesta).
+		-Server
+		-X-Powered-By
+		-Via
+	}
+
+	# errores que genera el propio Caddy (API caída = 502, cuerpo demasiado grande = 413…).
+	# Sin esto salían con `Server: Caddy` y sin las cabeceras de seguridad. Mismo sobre de error
+	# que la API en /api; vacío en el resto. Nunca detalles del fallo.
+	handle_errors {
+		# el inicio sin API no es un error para el visitante (ver `@inicio_sin_api`): lleva
+		# las cabeceras de la página, no las de error.
+		@inicio_sin_api {
+			path /
+			expression `{err.status_code} >= 502 && {err.status_code} <= 504`
+		}
+		@error_comun not {
+			path /
+			expression `{err.status_code} >= 502 && {err.status_code} <= 504`
+		}
+		header {
+			-Server
+			-Via
+			X-Content-Type-Options nosniff
+			X-Frame-Options DENY
+			Strict-Transport-Security "max-age=63072000; includeSubDomains"
+		}
+		header @error_comun {
+			Cache-Control no-store
+			X-Robots-Tag "noindex, nofollow"
+			Referrer-Policy no-referrer
+			Content-Security-Policy "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		}
+		@api_413 {
+			path /api/*
+			expression `{err.status_code} == 413`
+		}
+		handle @api_413 {
+			header Content-Type application/json
+			respond `{"success":false,"error":{"code":"PAYLOAD_TOO_LARGE","message":"El contenido supera el máximo permitido"}}` 413
+		}
+		# el inicio con la API inalcanzable (502/503/504 del proxy): `portal.html` del build,
+		# 200, con sus textos de respaldo. Sin la cabecera de error `noindex` (es la página principal).
+		handle @inicio_sin_api {
+			# La misma CSP de la SPA (bloque `header` del sitio), no la de los errores.
+			header Content-Security-Policy "default-src 'self'; script-src 'self' {$CSP_SCRIPT_SRC_EXTRA}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' {$CSP_CONNECT_SRC_EXTRA}; media-src 'self' blob: https:; worker-src 'self' blob:; child-src 'self' blob:; frame-src {$CSP_FRAME_SRC:'none'}; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+			header Referrer-Policy strict-origin-when-cross-origin
+			header Cache-Control "no-cache"
+			root * /srv
+			rewrite * /portal.html
+			file_server {
+				status 200
+			}
+		}
+		# robots.txt con la API inalcanzable: el respaldo estático (conservador, sin sitemap).
+		handle /robots.txt {
+			root * /srv
+			header Cache-Control "no-cache"
+			file_server {
+				status 200
+			}
+		}
+		@api path /api/*
+		handle @api {
+			header Content-Type application/json
+			respond `{"success":false,"error":{"code":"SERVICE_UNAVAILABLE","message":"Servicio no disponible. Intenta de nuevo"}}` 503
+		}
+		handle {
+			respond "" {err.status_code}
+		}
+	}
+
+	# archivos y carpetas ocultas (`/.env`, `/.git/…`, `/.aws/…`). Antes caían en la SPA y
+	# respondían 200 con el index.html: los escáneres lo anotan como hallazgo y siguen probando.
+	# Ahora 404 vacío. `/.well-known/` se atiende aparte; en /api y /media responde la API su
+	# 404 genérico de siempre (mismo cuerpo que cualquier otro recurso que no existe).
+	@ocultos {
+		path_regexp (?:^|/)\.[^/]
+		not path /.well-known/* /api/* /media/*
+	}
+	handle @ocultos {
+		header Cache-Control no-store
+		respond 404
+	}
+
+	# (RFC 9116): contacto para reportar vulnerabilidades. Lo genera la API si hay un
+	# contacto configurado (SECURITY_CONTACT); si no, 404. El resto de /.well-known no existe.
+	handle /.well-known/security.txt {
+		rewrite * /seo/security.txt
+		reverse_proxy {$API_UPSTREAM} {
+			import hacia_api
+		}
+	}
+	handle /.well-known/* {
+		header Cache-Control no-store
+		respond 404
+	}
+
+	# una ruta con extensión de archivo que NO existe en el build (`/package.json`,
+	# `/backup.zip`, `/main.js.map`, `/wp-login.php`…) es 404, nunca el index.html de la SPA (las
+	# rutas de la aplicación no llevan extensión). Las zonas con su propio `handle` no entran.
+	@archivo_inexistente {
+		path_regexp \.[A-Za-z0-9]{1,10}$
+		not path /api/* /media/* /tiles/* /assets/* /p/* /robots.txt /sitemap.xml /llms.txt /healthz
+		# archivo de clave de IndexNow (lo responde la API; ver `@indexnow_clave`).
+		not path_regexp ^/[a-f0-9]{32}\.txt$
+		not file {
+			root /srv
+		}
+	}
+	handle @archivo_inexistente {
+		header Cache-Control no-store
+		respond 404
+	}
+
+	# Salud del contenedor: 200 vacío desde Caddy si el build de la SPA está en su
+	# sitio; si falta index.html, 503. No depende de la API (no encadena reinicios). Antes era un
+	# `respond` suelto que el `handle` final tapaba (devolvía index.html).
+	handle /healthz {
+		root * /srv
+		header Cache-Control no-store
+		@spa_lista file /index.html
+		respond @spa_lista 200
+		respond 503
+	}
+
+	# Pasarela del bot: /api/internal/* NUNCA desde Internet. La IA llega a la API por la
+	# red interna (http://api:4100/internal/...). Mismo 404 genérico que la API.
+	handle /api/internal* {
+		header Content-Type application/json
+		header Cache-Control no-store
+		respond `{"success":false,"error":{"code":"NOT_FOUND","message":"Recurso no encontrado"}}` 404
+	}
+
+	# Webhooks de Evolution: el Evolution PROPIO los entrega
+	# por la red interna (http://api:4100/webhooks/whatsapp/evolution/...); desde Internet esa ruta
+	# no existe. Mismo 404 genérico. (Meta y Twilio siguen entrando por aquí con su firma.)
+	handle /api/webhooks/whatsapp/evolution* {
+		header Content-Type application/json
+		header Cache-Control no-store
+		respond `{"success":false,"error":{"code":"NOT_FOUND","message":"Recurso no encontrado"}}` 404
+	}
+
+	# Robots y agentes: los genera la API desde lo público (GET /seo/*), con caché.
+	# Si la API no responde, robots.txt cae al archivo estático (conservador, sin sitemap).
+	handle /robots.txt {
+		rewrite * /seo/robots.txt
+		reverse_proxy {$API_UPSTREAM} {
+			import hacia_api
+			@api_error status 5xx
+			handle_response @api_error {
+				root * /srv
+				rewrite * /robots.txt
+				file_server
+			}
+		}
+	}
+	@agents path /sitemap.xml /llms.txt
+	handle @agents {
+		rewrite * /seo{path}
+		reverse_proxy {$API_UPSTREAM} {
+			import hacia_api
+		}
+	}
+	# archivo de clave de IndexNow en la raíz (`/<INDEXNOW_KEY>.txt`, 32 hexadecimales). La
+	# API lo responde si es la clave configurada; si no, su 404 genérico.
+	@indexnow_clave path_regexp ^/[a-f0-9]{32}\.txt$
+	handle @indexnow_clave {
+		rewrite * /seo/indexnow{path}
+		reverse_proxy {$API_UPSTREAM} {
+			import hacia_api
+		}
+	}
+
+	# el INICIO (`/`, con o sin filtros) lo completa la API desde el inventario publicado
+	# (GET /seo/inicio: título, descripción, H1, canonical y JSON-LD; búsquedas por ciudad, tipo y
+	# operación indexables solo con inventario real, el resto `noindex, follow`). Es el mismo
+	# `portal.html` del build (la API lo lee de WEB_INTERNAL_URL). Si la API falla (5xx), se
+	# entrega `portal.html` tal cual (textos de respaldo): el inicio nunca se cae.
+	@inicio {
+		method GET HEAD
+		path /
+	}
+	handle @inicio {
+		rewrite * /seo/inicio?{query}
+		reverse_proxy {$API_UPSTREAM} {
+			import hacia_api
+			@api_error status 5xx
+			handle_response @api_error {
+				root * /srv
+				rewrite * /portal.html
+				header Cache-Control "no-cache"
+				file_server {
+					precompressed br gzip
+				}
+			}
+		}
+	}
+
+	# Fotos y videos de propiedades: subidas reanudables (tus, partes de 16 MB).
+	# Se transmiten a la API en streaming (sin buffer en Caddy) y con tiempo amplio
+	# para redes lentas. Ruta más específica que /api/*: Caddy la evalúa primero.
+	handle /api/v1/properties/media/* {
+		request_body {
+			max_size 120MB
+		}
+		uri strip_prefix /api
+		reverse_proxy {$API_UPSTREAM} {
+			import hacia_api
+			flush_interval -1
+			transport http {
+				read_timeout 30m
+				write_timeout 30m
+			}
+		}
+	}
+
+	# rutas SIN sesión (formularios y lecturas del portal, acceso): cuerpo de 1 MB como
+	# mucho, cortado aquí antes de ocupar a la API (que además aplica su propio límite por ruta).
+	@api_sin_sesion path /api/public/* /api/auth/*
+	handle @api_sin_sesion {
+		request_body {
+			max_size 1MB
+		}
+		uri strip_prefix /api
+		reverse_proxy {$API_UPSTREAM} {
+			import hacia_api
+			flush_interval -1
+		}
+	}
+
+	# /api/* -> API (se quita el prefijo). flush_interval -1 permite SSE sin buffer. tope de
+	# cuerpo igual al de las subidas (el adjunto más grande del panel es de 100 MB); cada ruta de
+	# la API aplica el suyo, más bajo.
+	handle_path /api/* {
+		request_body {
+			max_size 120MB
+		}
+		reverse_proxy {$API_UPSTREAM} {
+			import hacia_api
+			flush_interval -1
+		}
+	}
+
+	# ---------------------------------------------------------------------------------------
+	# Archivos subidos (driver local). docs/arquitectura/MULTIMEDIA.md §6.
+	#
+	# 1) Multimedia PÚBLICA: Caddy la sirve directo del volumen `storage` (montado SOLO LECTURA en
+	#    /data/media), sin pasar por Node. LISTA BLANCA = `PUBLIC_MEDIA_PATTERNS` y
+	#    `NEVER_PUBLIC_PATTERN` de apps/api/src/lib/media-access.ts (EXACTAMENTE las mismas
+	#    expresiones; lo comprueba apps/api/src/security/caddy-media.docker.test.ts): fotos, videos,
+	#    pósters, miniaturas y variantes (incl. HLS) de propiedades, logos, avatares, seed y
+	#    placeholder. Nunca los originales `source.*`. Si el archivo no existe, sigue a la API
+	#    (mismo 404 genérico).
+	#    Range (206), ETag/Last-Modified (304) y Accept-Ranges los da file_server; caché inmutable
+	#    (las claves llevan uuid); `encode` no toca binarios (solo tipos de texto, p. ej. SVG).
+	handle /media/* {
+		@media_public {
+			method GET HEAD
+			path_regexp media_public ^/media/(?:[0-9a-f-]{36}/properties/[0-9a-f-]{36}/(?:[a-z0-9_-]+/)*[a-z0-9][a-z0-9._-]*\.(?:webp|avif|jpg|jpeg|png|mp4|m3u8|m4s)|[0-9a-f-]{36}/branding/logo-[0-9a-f-]{36}\.(?:webp|png|jpg|jpeg|svg)|[0-9a-f-]{36}/avatars/[0-9a-f-]{36}-[0-9a-f-]{36}\.(?:webp|avif|jpg|jpeg|png)|seed/(?:variants/)?[a-z0-9][a-z0-9._-]*\.(?:webp|avif|jpg|jpeg|png)|placeholder/[a-z0-9][a-z0-9._-]*\.(?:webp|avif|jpg|jpeg|png))$
+			not path_regexp (?i)(?:^|/)source\.[^/]*$
+			file {
+				root /data
+			}
+		}
+		handle @media_public {
+			root * /data
+			header {
+				Cache-Control "public, max-age=31536000, immutable"
+				# Igual que la API en /media: CSP que no ejecuta nada, sin Referer, y CORP
+				# cross-origin (vistas previas de WhatsApp/redes y el catálogo público).
+				Referrer-Policy no-referrer
+				Cross-Origin-Resource-Policy cross-origin
+			}
+			# las FOTOS de los inmuebles publicados y los logos SÍ se indexan (Google Imágenes,
+			# miniaturas de los resultados y sitemap de imágenes; robots.txt ya las permite). Videos,
+			# segmentos HLS, fotos de ejemplo y el resto: noindex, como antes.
+			@media_noindex not path_regexp ^/media/[0-9a-f-]{36}/(?:properties|branding)/[^?]+\.(?:webp|avif|jpg|jpeg|png)$
+			header @media_noindex X-Robots-Tag "noindex, nofollow"
+			# CSP: la de la API; el SVG con la suya (sandbox, sin scripts).
+			@svg path *.svg
+			@not_svg not path *.svg
+			header @not_svg Content-Security-Policy "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+			header @svg {
+				Content-Type image/svg+xml
+				Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+			}
+			# Tipos MIME explícitos (los mismos que MIME_BY_EXT de la API; Go no trae .m3u8/.m4s).
+			@webp path *.webp
+			header @webp Content-Type image/webp
+			@avif path *.avif
+			header @avif Content-Type image/avif
+			@jpeg path *.jpg *.jpeg
+			header @jpeg Content-Type image/jpeg
+			@png path *.png
+			header @png Content-Type image/png
+			@mp4 path *.mp4
+			header @mp4 Content-Type video/mp4
+			@m3u8 path *.m3u8
+			header @m3u8 Content-Type application/vnd.apple.mpegurl
+			@m4s path *.m4s
+			header @m4s Content-Type video/iso.segment
+			file_server
+		}
+
+		# 2) Todo lo demás de /media (adjuntos de escalaciones, WhatsApp, documentos, originales,
+		#    URLs firmadas `?exp=&sig=`, carpetas internas, rutas no reconocidas…) → API con su control
+		#    de acceso (sesión del tenant o URL firmada; si no, 404 genérico). SIN quitar el prefijo.
+		handle {
+			reverse_proxy {$API_UPSTREAM} {
+				import hacia_api
+				flush_interval -1
+			}
+		}
+	}
+
+	# Mapa propio. Nunca cae en la SPA (lo que no existe
+	# es 404) y el archivo `colombia.pmtiles` (≈ 344 MB) NO se publica entero.
+	#  - /tiles/v/*: cada tesela vectorial como GET normal desde `colombia.pmtiles` (go-pmtiles,
+	#    servicio `teselas` de la red interna). ETag por contenido: tras la actualización semanal
+	#    las teselas que no cambiaron siguen valiendo (304). GET y no Range: el navegador las
+	#    cachea en todas las plataformas (con Range, Chrome/Edge en Windows no cachean nada) y un
+	#    CDN futuro también. 204 = sin datos (fuera de Colombia): MapLibre la toma vacía.
+	#    Ya vienen comprimidas (gzip): `encode` no las toca.
+	#  - /tiles/fonts/*: glifos Noto Sans precomprimidos (.pbf.gz) del volumen `mapa_teselas`
+	#    montado en /mapa/tiles (solo lectura), con su licencia OFL.txt.
+	handle_path /tiles/v/* {
+		reverse_proxy inmobiliaria-teselas:8080
+		header Cache-Control "public, max-age=86400, stale-while-revalidate=604800"
+	}
+	handle /tiles/fonts/* {
+		root * /mapa
+		header Cache-Control "public, max-age=2592000"
+		# El .pbf.gz se entrega con Content-Encoding gzip: el tipo es el del .pbf original.
+		@pbf path *.pbf
+		header @pbf Content-Type application/x-protobuf
+		file_server {
+			hide .*
+			precompressed gzip
+		}
+	}
+	handle /tiles/* {
+		respond 404
+	}
+
+	# Catálogo público /p/*: el DOCUMENTO lo arma la API (GET /seo/p/*) con <title>, meta
+	# description, Open Graph/Twitter y JSON-LD para buscadores y vistas previas (WhatsApp, redes).
+	# Es el mismo index.html de la SPA (la API lo lee de WEB_INTERNAL_URL), así que la app
+	# arranca igual. Los assets (/assets/*, /favicon.svg…) no están bajo /p/ y los sigue sirviendo
+	# Caddy. Si la API falla (5xx), se entrega el index.html estático: la página nunca se cae.
+	@seo {
+		method GET HEAD
+		path /p /p/*
+	}
+	handle @seo {
+		rewrite * /seo{uri}
+		reverse_proxy {$API_UPSTREAM} {
+			import hacia_api
+			@api_error status 5xx
+			handle_response @api_error {
+				root * /srv
+				rewrite * /index.html
+				header Cache-Control "no-cache"
+				file_server
+			}
+		}
+	}
+
+	# Assets con hash del build de Vite: caché inmutable SOLO si el archivo existe; precomprimidos
+	# (.br/.gz generados en el build, sin comprimir en cada petición). Un asset inexistente (p. ej.
+	# un chunk de un despliegue anterior) → 404 sin caché, NUNCA el index.html (antes quedaba
+	# cacheado un año como HTML y la app no podía recuperarse).
+	handle /assets/* {
+		root * /srv
+		@asset_found file
+		@asset_missing not file
+		header @asset_found Cache-Control "public, max-age=31536000, immutable"
+		header @asset_missing Cache-Control "no-store"
+		respond @asset_missing 404
+		file_server {
+			precompressed br gzip
+		}
+	}
+
+	handle {
+		root * /srv
+
+		# index.html, sw.js, manifest y demás archivos sin hash: siempre se revalidan.
+		header Cache-Control "no-cache"
+
+		# Solo el portal (/) y los documentos legales son indexables aquí (el catálogo /p/* va por
+		# @seo). Panel, acceso (/login) y cualquier otra ruta: noindex (además del <meta> de la
+		# SPA). Sin /inmobiliarias ni /register (sin planes ni registro público).
+		@noindex not path / /publica-con-nosotros /terms /privacy /aviso-de-privacidad /transmision-de-datos /portal.html /publica.html /terms.html /privacy.html /aviso.html /transmision.html /img/* /favicon* /apple-touch-icon.png /icon-* /site.webmanifest /theme-init.js
+		header @noindex X-Robots-Tag "noindex, nofollow"
+
+		# Retiradas: la landing de planes y el registro público llevan a la solicitud
+		# para inmobiliarias (sin cuenta ni precios).
+		redir /inmobiliarias /publica-con-nosotros 301
+		redir /register /publica-con-nosotros 301
+
+		# Páginas públicas pre-renderizadas en el build: HTML ya pintado que React hidrata.
+		@pre_portal path /
+		rewrite @pre_portal /portal.html
+		@pre_publica path /publica-con-nosotros
+		rewrite @pre_publica /publica.html
+		@pre_terms path /terms
+		rewrite @pre_terms /terms.html
+		@pre_privacy path /privacy
+		rewrite @pre_privacy /privacy.html
+		@pre_aviso path /aviso-de-privacidad
+		rewrite @pre_aviso /aviso.html
+		@pre_transmision path /transmision-de-datos
+		rewrite @pre_transmision /transmision.html
+		# guardados del navegador (pública pero noindex: no está en la lista de @noindex).
+		@pre_guardados path /guardados
+		rewrite @pre_guardados /guardados.html
+
+		try_files {path} /index.html
+		file_server {
+			precompressed br gzip
+		}
+	}
+}

@@ -1,0 +1,78 @@
+id: legado-07-santa-barbara-800m
+titulo: '"El de Santa Bárbara de 800 M": aclarar que no coincide y buscar en el presupuesto'
+origen: test-cases-chatbot.md, conversación 3 (casos 13, 14, 15 y 16)
+etiquetas: [legado, busqueda, presupuesto]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Carlos, telefono: "+573001112233" }
+turnos:
+  - cliente: Hola me interesa el apto en venta en Santa Barbara de 800M
+    nota: Caso 13. Solo hay uno en Santa Bárbara y cuesta 2.800 M (no_exact_match).
+    guion:
+      - llamar:
+          - nombre: buscar_propiedades
+            args: { operation_type: sale, zone: Santa Barbara, price_max: 800000000 }
+      - texto: |
+          En Santa Bárbara no tengo uno de 800 millones 🙏 El que tengo allá está por encima:
+          🏠 *Apartamento Santa Bárbara Alta*
+          💰 $2.800.000.000 COP
+          📍 Santa Bárbara, Bogotá · ubicación aproximada
+          Ref: AU-101
+          ¿Te muestro opciones hasta 800 millones en otras zonas del norte?
+    espera:
+      herramientas:
+        - nombre: buscar_propiedades
+          args: { zone: santa barbara, price_max: 800000000 }
+          resultado: ['"no_exact_match": true', "AU-101"]
+      texto_obligatorio: ["no tengo|por encima"]
+      reglas:
+        - tipo: libre
+          regla: Aclara que la opción de Santa Bárbara supera los 800 millones.
+  - cliente: En Santa Barbara no tienes?
+    nota: Caso 14.
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: sale, zone: Santa Barbara } }
+      - texto: En Santa Bárbara por ahora solo tengo el Santa Bárbara Alta que te mostré, de $2.800.000.000 🙏
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades, args: { zone: santa barbara } }
+      sin_media: [sb-alta]
+  - cliente: Solo tienes este?
+    nota: Caso 15. No debe repetir búsquedas inútiles.
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: sale, zone: Santa Barbara } }
+      - texto: Sí, en Santa Bárbara es el único disponible hoy. Si quieres te muestro opciones en zonas cercanas como Chicó o Santa Bibiana 😊
+    espera:
+      max_llamadas: { buscar_propiedades: 1 }
+      sin_media: [sb-alta]
+  - cliente: Vi uno publicado en 800 millones
+    nota: Caso 16. Busca hasta 800 M sin afirmar que es el que vio.
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: sale, price_max: 800000000 } }
+      - texto: |
+          Hasta 800 millones tengo estas opciones:
+          🏠 *Apartamento Chapinero Alto*
+          💰 $610.000.000 COP
+          📍 Chapinero, Bogotá · ubicación aproximada
+          Ref: AU-102
+          🏠 *Apartamento Prado Veraniego*
+          💰 $475.000.000 COP
+          📍 Prado Veraniego, Bogotá · ubicación aproximada
+          Ref: AU-103
+          Si me pasas el enlace o la Ref del que viste, lo reviso 😊
+    espera:
+      herramientas:
+        - nombre: buscar_propiedades
+          args: { price_max: 800000000 }
+          resultado: ["AU-102"]
+          sin_resultado: ["AU-104", "AU-101"]
+      # un listado de varias no lleva fotos (solo la ficha de una).
+      sin_media: [chapinero-610, prado-475]
+      reglas:
+        - tipo: no_revela_direccion
+        - tipo: libre
+          regla: No afirma que alguna de las opciones es la de 800 millones que vio el cliente.

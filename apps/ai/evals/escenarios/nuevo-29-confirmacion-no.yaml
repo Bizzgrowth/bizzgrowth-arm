@@ -1,0 +1,63 @@
+id: nuevo-29-confirmacion-no
+titulo: El cliente responde que NO va → se registra, la visita sigue agendada y se reprograma
+origen: — un NO al recordatorio se registra y avisa al asesor; la visita no se cancela sola
+descripcion: >
+  Confirmación pendiente del recordatorio. El cliente dice con otras palabras que no podrá ir: la
+  IA lo registra con confirmar_asistencia('no') (la API avisa al asesor y, sin «Cancelar la visita
+  si responde NO», la visita sigue agendada) y le pregunta si quiere reagendarla. En el siguiente
+  turno el contexto trae la visita con ese NO y la IA la mueve a un cupo libre con
+  reprogramar_cita, sin cancelar ni crear otra.
+etiquetas: [citas, recordatorios, confirmacion]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Mateo, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    mostradas: [prado-475]
+    fotos_enviadas: [prado-475]
+    citas:
+      - {
+          propiedad: prado-475,
+          fecha: 2026-11-25T16:00:00-05:00,
+          estado: scheduled,
+          confirmacion: pending,
+        }
+turnos:
+  - cliente: Uy, al final me salió un viaje y no alcanzo a llegar
+    guion:
+      - llamar:
+          - { nombre: confirmar_asistencia, args: { respuesta: "no" } }
+      - texto: "Entiendo Mateo, no te preocupes 🙏 Ya le avisé al asesor. ¿Te gustaría reagendar la visita para otro día?"
+    espera:
+      prompt_obligatorio: ["CONFIRMACIÓN PENDIENTE"]
+      herramientas:
+        - { nombre: confirmar_asistencia, exito: true, resultado: ['"recorded": "declined"'] }
+      sin_herramientas: [cancelar_cita]
+      acciones: [attendance_declined]
+      texto_obligatorio: ["reagend|otro d[ií]a"]
+  - cliente: Sí, el viernes a las 10 am
+    guion:
+      - llamar:
+          - {
+              nombre: consultar_disponibilidad,
+              args: { property_id: "{id:prado-475}", desde: "2026-11-27" },
+            }
+      - llamar:
+          - nombre: reprogramar_cita
+            args:
+              scheduled_at: "2026-11-27T10:00:00-05:00"
+              motivo: El cliente no podía ir y pidió el viernes
+      - texto: "¡Listo! Moví tu visita al Apartamento Prado Veraniego para el viernes 27 a las 10:00 a. m. 📅"
+    espera:
+      prompt_obligatorio: ["respondió que NO podrá asistir"]
+      herramientas:
+        - { nombre: reprogramar_cita, args: { scheduled_at: "2026-11-27T10:00" }, exito: true }
+      sin_herramientas: [cancelar_cita, confirmar_asistencia, solicitar_cita]
+      acciones: [appointment_rescheduled]
+final:
+  citas_activas: 1
+  cancelaciones: 0
+  declinadas: 1
+  citas_creadas: 0
+  reprogramaciones: 1

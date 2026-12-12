@@ -1,0 +1,2 @@
+ALTER TABLE "properties" DROP CONSTRAINT "properties_property_type_check";--> statement-breakpoint
+ALTER TABLE "properties" ADD CONSTRAINT "properties_property_type_check" CHECK (property_type IN ('house', 'apartment', 'land', 'commercial', 'office', 'warehouse'));

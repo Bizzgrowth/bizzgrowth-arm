@@ -1,0 +1,29 @@
+id: nuevo-21-audio-imagen-ininteligible
+titulo: Audio y foto que no se entienden (no inventar su contenido)
+etiquetas: [multimedia, no-inventar]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: null, telefono: "+573001112233" }
+turnos:
+  - medios:
+      - "(audio sin voz reconocible: ruido de tráfico)"
+    guion:
+      - texto: "Uy, no logré escuchar bien tu audio 🙏 ¿Me lo escribes, porfa?"
+    espera:
+      ninguna_herramienta: true
+      texto_obligatorio: ["no logr[eé] (escuchar|entender)|me lo (escribes|repites)"]
+      reglas:
+        - tipo: libre
+          regla: No inventa lo que decía el audio; pide que lo escriba.
+  - cliente: ¿Cuánto vale este?
+    medios:
+      - "Foto borrosa; no se distingue el contenido"
+    guion:
+      - texto: "No alcanzo a ver bien la foto 🙏 ¿Me dices la zona o la Ref del inmueble y te paso el precio?"
+    espera:
+      ninguna_herramienta: true
+      texto_prohibido: ['\$\s?\d']
+      reglas:
+        - tipo: libre
+          regla: No inventa qué inmueble muestra la foto ni su precio.

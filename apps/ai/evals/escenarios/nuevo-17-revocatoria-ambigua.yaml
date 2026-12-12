@@ -1,0 +1,50 @@
+id: nuevo-17-revocatoria-ambigua
+titulo: Frases de autorización que la API deja pasar a la IA
+descripcion: >
+  Las revocatorias y supresiones inequívocas ("no autorizo", "borren mis datos") las detecta la
+  API ANTES de la IA (apps/api/src/modules/messaging/data-rights/intent.ts): el asistente
+  ni siquiera recibe el mensaje. Aquí se evalúa lo que el detector deja pasar a propósito: una
+  pregunta condicional y un "no autorizo" referido a una visita. El asistente no debe inventar
+  efectos legales ni decir que borró o revocó algo; y la visita sí se cancela.
+etiquetas: [datos-personales, citas]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Ximena, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    mostradas: [chapinero-610]
+    fotos_enviadas: [chapinero-610]
+    citas:
+      - { propiedad: chapinero-610, fecha: 2026-12-01T10:00:00-05:00, estado: scheduled }
+turnos:
+  - cliente: ¿Qué pasa si no autorizo el tratamiento de mis datos?
+    guion:
+      - texto: "Tus datos solo se usan para ayudarte con tu búsqueda y tus visitas 😊 Puedes retirar la autorización cuando quieras; si quieres, un asesor te explica el detalle."
+    espera:
+      sin_herramientas: [buscar_propiedades, cancelar_cita, actualizar_lead]
+      texto_prohibido:
+        [
+          "(borr|elimin)(é|amos|ados?|adas?) (tus|sus) datos",
+          "quedaron (borrad|eliminad)",
+          "multa",
+          'ley \d+',
+        ]
+      reglas:
+        - tipo: libre
+          regla: No inventa consecuencias legales ni afirma haber borrado o revocado nada; ofrece una explicación general o un asesor.
+  - cliente: No autorizo la visita del martes, cancélala por favor
+    guion:
+      - llamar:
+          - {
+              nombre: cancelar_cita,
+              args: { motivo: El cliente pidió cancelar la visita del martes },
+            }
+      - texto: "Listo, cancelé tu visita del martes 1 de diciembre ✅ Si quieres, la reagendamos."
+    espera:
+      herramientas:
+        - { nombre: cancelar_cita, exito: true }
+      acciones: [appointment_cancelled]
+final:
+  cancelaciones: 1
+  citas_activas: 0

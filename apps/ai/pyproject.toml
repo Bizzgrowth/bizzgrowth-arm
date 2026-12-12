@@ -1,0 +1,51 @@
+[project]
+name = "inmobiliaria-ai"
+version = "2.0.0"
+description = "Servicio interno de IA de Bizzgrowth ARM (agente, multimodal, embeddings). Sin estado y sin acceso a la base de datos."
+license = "Apache-2.0"
+requires-python = ">=3.13"
+dependencies = [
+  "fastapi>=0.162",
+  "uvicorn[standard]>=0.40",
+  "pydantic-settings>=2.10",
+  "google-genai>=3.0",
+  "httpx>=0.28",
+  "tzdata>=2026.6",
+  "pillow>=13",
+]
+
+[dependency-groups]
+dev = [
+  "httpx2>=2.16",
+  "pip-audit>=2.9",
+  "pytest>=9",
+  "pytest-asyncio>=1.4",
+  "pyyaml>=6.0.3",
+  "respx>=0.23",
+  "ruff>=0.14",
+]
+
+[tool.uv]
+package = false
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+src = ["."]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "ASYNC", "S"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "E501"]
+"agent/prompts.py" = ["E501"]
+"agent/assistant/**" = ["E501"]  # textos del prompt por capas
+"agent/filters.py" = ["E501"]
+"multimodal/prompt_texts.py" = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+filterwarnings = ["ignore::SyntaxWarning"]

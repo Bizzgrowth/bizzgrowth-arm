@@ -1,0 +1,27 @@
+# syntax=docker/dockerfile:1
+# Respaldo EXTERNO: rclone (cifrado del lado del
+# cliente + S3) sobre la MISMA imagen de PostgreSQL de `respaldos` (ya descargada en el servidor y
+# con pg_restore, para comprobar los volcados que se bajan). rclone se copia de su imagen oficial
+# (binario estático, versión fija).
+#   docker build -f infra/docker/Dockerfile.respaldo-externo -t arm-respaldo-externo:local .
+FROM rclone/rclone:1.69.3 AS rclone
+
+FROM pgvector/pgvector:0.8.7-pg18-trixie
+COPY --from=rclone /usr/local/bin/rclone /usr/local/bin/rclone
+COPY infra/docker/respaldo-externo/respaldo-externo.sh /usr/local/bin/respaldo-externo
+# Mismo usuario (postgres, uid 999) que `respaldos`: puede leer sus volcados (carpeta 0700) y los
+# archivos subidos (permisos de lectura para todos).
+RUN chmod 0755 /usr/local/bin/respaldo-externo \
+ && mkdir -p /estado \
+ && chown postgres:postgres /estado \
+ && chmod 0700 /estado
+
+USER postgres
+WORKDIR /estado
+VOLUME ["/estado"]
+# Sano si no está configurado o la última copia externa buena tiene menos de 26 h. La primera copia
+# (todos los archivos) puede tardar: start_period largo.
+HEALTHCHECK --interval=5m --timeout=15s --start-period=6h --retries=1 \
+  CMD ["/usr/local/bin/respaldo-externo", "salud"]
+ENTRYPOINT ["/usr/local/bin/respaldo-externo"]
+CMD ["programar"]

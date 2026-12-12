@@ -1,0 +1,2 @@
+ALTER TABLE "properties" ADD COLUMN "storage_rooms" integer DEFAULT 0 NOT NULL;--> statement-breakpoint
+ALTER TABLE "properties" ADD CONSTRAINT "properties_storage_rooms_check" CHECK (storage_rooms >= 0 AND storage_rooms <= 100);

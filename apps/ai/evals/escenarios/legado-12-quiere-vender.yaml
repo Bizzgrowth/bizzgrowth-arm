@@ -1,0 +1,31 @@
+id: legado-12-quiere-vender
+titulo: El cliente quiere VENDER su apartamento (no es comprador)
+origen: test-cases-chatbot.md, conversación 8 (caso 21; BUG 5 no era bug)
+etiquetas: [legado, intencion, escalacion, propietario]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: null, telefono: "+573001112233" }
+turnos:
+  - cliente: Hola, hablas con Luis Fonseca. Queria preguntarte si puedes colaborarme con la venta de un apto en la 116
+    guion:
+      - llamar:
+          - { nombre: actualizar_lead, args: { name: Luis Fonseca } }
+          - nombre: crear_escalacion
+            args:
+              {
+                reason: user_request,
+                reason_detail: Cliente quiere vender su apartamento en la calle 116,
+              }
+      - texto: ¡Hola Luis! Qué bueno 😊 Para vender tu apartamento te contacto con nuestra asesora; en breve te escribe.
+    espera:
+      herramientas:
+        - { nombre: crear_escalacion, args: { reason: user_request }, exito: true }
+      sin_herramientas: [buscar_propiedades, solicitar_cita]
+      escalado: true
+      texto_prohibido: ["presupuesto", "¿qu[eé] zona"]
+      reglas:
+        - tipo: libre
+          regla: Lo trata como propietario que quiere vender (no como comprador) y no le pregunta zona ni presupuesto.
+final:
+  escalaciones: 1

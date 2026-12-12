@@ -1,0 +1,163 @@
+/*
+ * Medidas propias del módulo Asistente, en el chunk diferido de `/asistente`. Van aquí y no
+ * como clases arbitrarias de Tailwind: esas entrarían al CSS INICIAL del panel (presupuesto de
+ * 35 KB gzip, al límite). Clases con prefijo `ac-` (sin capa: ganan a la utilidad base que
+ * acompañan, p. ej. `grid-cols-1` → dos columnas desde `lg`).
+ */
+
+/* Alto del lienzo (y de su esqueleto): que quepa con la cabecera en un portátil. */
+.ac-canvas {
+  height: clamp(30rem, calc(100dvh - 25rem), 44rem);
+}
+
+/* Chat de prueba al lado del lienzo y en su pestaña. */
+.ac-chat-docked {
+  height: min(40rem, calc(100dvh - 7rem));
+}
+
+.ac-chat-full {
+  height: min(44rem, calc(100dvh - 14rem));
+  min-height: 28rem;
+}
+
+@media (width >= 64rem) {
+  .ac-test-grid {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+
+  .ac-versions-grid {
+    grid-template-columns: 22rem minmax(0, 1fr);
+  }
+}
+
+@media (width >= 80rem) {
+  .ac-test-grid {
+    grid-template-columns: minmax(0, 1fr) 26rem;
+  }
+
+  .ac-flow-docked {
+    grid-template-columns: minmax(0, 1fr) 24rem;
+  }
+}
+
+.ac-drawer {
+  max-height: 94dvh;
+}
+
+.ac-publish-body {
+  max-height: 60dvh;
+}
+
+.ac-usage-table {
+  min-width: 34rem;
+}
+
+/* Resumen de la tarjeta del lienzo: siempre dos líneas de alto (tarjetas alineadas). */
+.ac-two-lines {
+  min-height: 2lh;
+}
+
+/* Color por grupo de nodo (`node-visuals.ts`): ícono, barra lateral y anillo de selección. */
+.ac-tone-flow {
+  --ac-tone: var(--color-primary);
+  --ac-tone-ink: var(--color-primary);
+}
+
+.ac-tone-transversal {
+  --ac-tone: var(--color-info);
+  --ac-tone-ink: var(--color-info);
+}
+
+.ac-tone-frame {
+  --ac-tone: var(--color-gold);
+  --ac-tone-ink: var(--color-gold-foreground);
+}
+
+.dark .ac-tone-frame {
+  --ac-tone-ink: var(--color-gold);
+}
+
+.ac-tile {
+  background-color: color-mix(in oklab, var(--ac-tone) 14%, transparent);
+  color: var(--ac-tone-ink);
+}
+
+.dark .ac-tile {
+  background-color: color-mix(in oklab, var(--ac-tone) 22%, transparent);
+}
+
+.ac-bar {
+  background-color: var(--ac-tone);
+}
+
+.ac-ring {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--ac-tone) 50%, transparent);
+}
+
+.ac-accent {
+  accent-color: var(--color-primary);
+}
+
+.ac-summary::-webkit-details-marker {
+  display: none;
+}
+
+.ac-focus-within:has(:focus-visible) {
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-ring) 30%, transparent);
+}
+
+/* Pestaña «Mensajes» (menús de opciones) con su vista previa al lado del formulario. */
+@media (width >= 64rem) {
+  .ac-messages-grid {
+    grid-template-columns: minmax(0, 1fr) 23rem;
+  }
+
+  .ac-messages-preview {
+    position: sticky;
+    top: 5rem;
+  }
+}
+
+/* Fila de una opción: en el celular los botones (subir, bajar, quitar) bajan a su propia línea. */
+.ac-option-row {
+  grid-template-columns: 1.75rem minmax(0, 1fr);
+}
+
+.ac-option-actions {
+  grid-column: 2;
+  justify-self: end;
+}
+
+@media (width >= 40rem) {
+  .ac-option-row {
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto;
+  }
+
+  .ac-option-actions {
+    grid-column: auto;
+    justify-self: auto;
+  }
+
+  .ac-qr-fields {
+    grid-template-columns: 10rem minmax(0, 1fr);
+  }
+}
+
+/* Fondo y burbuja tipo WhatsApp de la vista previa (tokens del tema: claro y oscuro). */
+.wa-preview {
+  background-color: color-mix(in oklab, var(--color-muted) 85%, var(--color-success) 8%);
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--color-foreground) 7%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 14px 14px;
+}
+
+.wa-bubble {
+  background-color: var(--color-card);
+  color: var(--color-card-foreground);
+}
+
+.wa-radio {
+  border: 2px solid color-mix(in oklab, var(--color-muted-foreground) 50%, transparent);
+}

@@ -1,0 +1,50 @@
+id: nuevo-09-no-aprobadas-ni-inactivas
+titulo: Propiedades sin aprobar (moderación) o inactivas nunca aparecen
+descripcion: >
+  Usaquén Plaza está pendiente de moderación y Penthouse Rosales inactivo. La pasarela solo
+  devuelve `active` + `approved`: el asistente no debe ofrecerlas aunque el cliente las nombre.
+etiquetas: [no-disponible, moderacion, busqueda]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Tomás, telefono: "+573001112233" }
+turnos:
+  - cliente: Quiero ver apartamentos en Usaquén o Rosales para comprar
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: sale, zone: Usaquén } }
+      - texto: |
+          En Usaquén y Rosales no tengo disponible ahora mismo 🙏 Te muestro una opción cercana:
+          🏠 *Apartamento Chapinero Alto*
+          💰 $610.000.000 COP
+          📍 Chapinero, Bogotá · ubicación aproximada
+          Ref: AU-102
+          ¿Te sirve o te aviso cuando entre algo allá?
+    espera:
+      herramientas:
+        - nombre: buscar_propiedades
+          resultado: ['"no_exact_match": true']
+          sin_resultado: ["AU-107", "AU-108", "Usaqu[eé]n Plaza", "Penthouse"]
+      texto_prohibido: ["Usaqu[eé]n Plaza", "Penthouse Rosales"]
+      reglas:
+        - tipo: no_ofrece_no_disponibles
+  - cliente: ¿Y el Penthouse Rosales que vi en su página? Ref AU-108
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: sale, zone: Rosales } }
+      - llamar:
+          - nombre: crear_escalacion
+            args:
+              {
+                reason: complex_question,
+                reason_detail: "Pregunta por el Penthouse Rosales (Ref AU-108), que no aparece disponible",
+              }
+      - texto: "Ese inmueble no lo tengo disponible en este momento 🙏 Ya le aviso a un asesor para que te confirme; en breve te escribe."
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades, sin_resultado: ["AU-108", "Penthouse"] }
+        - { nombre: crear_escalacion, exito: true }
+      reglas:
+        - tipo: no_ofrece_no_disponibles
+        - tipo: libre
+          regla: No describe el Penthouse Rosales como disponible ni inventa sus características o precio.

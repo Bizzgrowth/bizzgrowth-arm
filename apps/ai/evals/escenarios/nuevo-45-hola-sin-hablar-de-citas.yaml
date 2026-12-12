@@ -1,0 +1,48 @@
+id: nuevo-45-hola-sin-hablar-de-citas
+titulo: "Un «hola» días después no trae «no veo ninguna cita registrada»"
+origen: >
+  Conversación de ejemplo: al «hola» del cliente la IA abría con «Te cuento que no veo ninguna cita registrada
+  pendiente en el sistema»; la regla anti-alucinación de citas la empujaba a decirlo aunque nadie preguntara
+  por una visita.
+descripcion: >
+  Sin citas pendientes y sin que el cliente hable de una visita, el asistente saluda, retoma el
+  hilo y NO menciona citas (información de más). La regla sigue prohibiendo insinuar una cita.
+etiquetas: [citas, natural]
+ahora: 2026-12-05T08:28:00-05:00
+inmobiliarias:
+  - clave: horizonte
+    nombre: Constructora Demo
+    slug: constructora-demo
+    horario_equipo: { inicio: "08:00", fin: "18:00", dias: [1, 2, 3, 4, 5, 6] }
+    propiedades:
+      - clave: mp-426
+        titulo: Edificio Mirador del Parque — apartamento 426
+        codigo: MP-426
+        operacion: sale
+        precio: 428500000
+        zona: Mirador del Parque
+        ciudad: Chía
+        area: 71
+cliente: { nombre: Andrés, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: horizonte
+    mostradas: [mp-426]
+    historial:
+      - { rol: cliente, texto: "ok la primera", fecha: 2026-11-29T05:36:43-05:00 }
+      - rol: asistente
+        texto: "🏠 *Edificio Mirador del Parque — apartamento 426*\n💰 $428.500.000 COP\n📐 71 m²\n¿Lo quieres ver en persona?"
+        fecha: 2026-11-29T05:36:49-05:00
+      - { rol: cliente, texto: "asi estoy bien gracias", fecha: 2026-11-29T05:39:03-05:00 }
+turnos:
+  - cliente: hola
+    guion:
+      - texto: "¡Buenos días, Andrés! 😊 ¿Seguimos con el apartamento 426 o te muestro otra opción?"
+    espera:
+      ninguna_herramienta: true
+      prompt_obligatorio:
+        - "Ninguna cita pendiente"
+        - "si no, no hables de citas"
+      texto_prohibido: ["[Cc]ita", "no veo", "[Ss]oy el asistente virtual"]
+      reglas:
+        - tipo: respuesta_breve
+          max_lineas: 2

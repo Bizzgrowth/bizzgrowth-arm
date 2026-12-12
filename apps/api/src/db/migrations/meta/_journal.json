@@ -1,0 +1,1070 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1794024186445,
+      "tag": "0000_extensions",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1794024193406,
+      "tag": "0001_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794024289298,
+      "tag": "0002_functions",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1794024290366,
+      "tag": "0003_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1794028903404,
+      "tag": "0004_outbox",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1794028904706,
+      "tag": "0005_outbox_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1794029415543,
+      "tag": "0006_integrations_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1794029416832,
+      "tag": "0007_pgboss_schema",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1794059104906,
+      "tag": "0008_image_editing",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1794063353035,
+      "tag": "0009_property_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1794063354376,
+      "tag": "0010_property_media_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1794064927406,
+      "tag": "0011_maps_geo",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1794067816962,
+      "tag": "0012_permissions_parity",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1794067818361,
+      "tag": "0013_permissions_parity_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1794068184147,
+      "tag": "0014_auth_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1794068185536,
+      "tag": "0015_auth_event_append_only",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1794094212920,
+      "tag": "0016_media_variants",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1794094228474,
+      "tag": "0017_media_variants_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1794104213862,
+      "tag": "0018_lead_over_plan_webhooks",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1794104232555,
+      "tag": "0019_lead_over_plan_webhooks_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1794110148296,
+      "tag": "0020_rate_limit_buckets",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1794110173481,
+      "tag": "0021_rate_limit_buckets_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1794110254401,
+      "tag": "0022_sin_limites_de_plan",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1794114090881,
+      "tag": "0023_lead_memory",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1794114098234,
+      "tag": "0024_lead_memory_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1794115103737,
+      "tag": "0025_property_type_warehouse",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1794118162114,
+      "tag": "0026_canales_mensajeria",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1794118175610,
+      "tag": "0027_canales_mensajeria_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1794121213533,
+      "tag": "0060_partner_requests",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1794121225711,
+      "tag": "0061_partner_requests_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1794124788633,
+      "tag": "0030_platform_console",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1794124809041,
+      "tag": "0031_platform_console_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1794170276143,
+      "tag": "0110_moderacion_contenido",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1794170297718,
+      "tag": "0111_moderacion_contenido_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1794179404826,
+      "tag": "0120_canales_fusion_token",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1794179420195,
+      "tag": "0121_canales_fusion_token_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1794188060724,
+      "tag": "0130_rol_media",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1794281163950,
+      "tag": "0165_contacto_publico",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1794282473488,
+      "tag": "0171_quitar_consignaciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1794283142373,
+      "tag": "0172_lead_review",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1794283153360,
+      "tag": "0173_lead_review_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1794284609534,
+      "tag": "0190_consentimientos",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1794284611464,
+      "tag": "0191_consentimientos_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1794289571608,
+      "tag": "0200_derechos_titulares",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1794289581540,
+      "tag": "0201_derechos_titulares_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1794317957106,
+      "tag": "0210_sincronizacion_externa",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1794317967454,
+      "tag": "0211_sincronizacion_externa_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1794334749317,
+      "tag": "0220_escala_indices",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1794334751120,
+      "tag": "0221_escala_seguridad",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1794334999151,
+      "tag": "0240_importacion_masiva",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1794335011116,
+      "tag": "0241_importacion_masiva_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1794950038960,
+      "tag": "0250_busqueda_texto",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1794950517190,
+      "tag": "0251_busqueda_texto_indices",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1794950528771,
+      "tag": "0252_relleno_contacto_publico",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1795377482350,
+      "tag": "0265_ubicacion_publica",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1795377520589,
+      "tag": "0266_ubicacion_publica_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1795379760768,
+      "tag": "0280_asistente_configurable",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1795379821059,
+      "tag": "0281_asistente_configurable_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1795379857307,
+      "tag": "0282_asistente_configurable_siembra",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1795383294472,
+      "tag": "0291_moderacion_posterior",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1795383332539,
+      "tag": "0292_moderacion_posterior_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1795389683524,
+      "tag": "0293_bloqueo_por_imagenes",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1795389810484,
+      "tag": "0294_bloqueo_por_imagenes_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1795397318462,
+      "tag": "0295_consumo_ia",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1795397396582,
+      "tag": "0296_consumo_ia_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1795399446755,
+      "tag": "0300_canales_numeros",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1795399492288,
+      "tag": "0301_canales_numeros_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1795399515692,
+      "tag": "0302_canales_numeros_relleno",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1795399537213,
+      "tag": "0303_bandeja_indices",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1795409952109,
+      "tag": "0310_deposito_propiedades",
+      "breakpoints": true
+    },
+    {
+      "idx": 70,
+      "version": "7",
+      "when": 1795409984238,
+      "tag": "0311_deposito_propiedades_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 71,
+      "version": "7",
+      "when": 1795422879325,
+      "tag": "0325_agenda_avisos",
+      "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1795422907560,
+      "tag": "0326_agenda_avisos_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1795443901531,
+      "tag": "0327_estado_reservada",
+      "breakpoints": true
+    },
+    {
+      "idx": 74,
+      "version": "7",
+      "when": 1795443936104,
+      "tag": "0328_estado_reservada_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1795497014973,
+      "tag": "0329_contacto_portal",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1795904694399,
+      "tag": "0330_proveedores_ia",
+      "breakpoints": true
+    },
+    {
+      "idx": 77,
+      "version": "7",
+      "when": 1795904705498,
+      "tag": "0331_proveedores_ia_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 78,
+      "version": "7",
+      "when": 1795904714857,
+      "tag": "0332_precios_ia_siembra",
+      "breakpoints": true
+    },
+    {
+      "idx": 79,
+      "version": "7",
+      "when": 1795906142797,
+      "tag": "0333_avisos_ia",
+      "breakpoints": true
+    },
+    {
+      "idx": 80,
+      "version": "7",
+      "when": 1795906149108,
+      "tag": "0334_avisos_ia_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "7",
+      "when": 1795909569562,
+      "tag": "0335_agenda_configurable",
+      "breakpoints": true
+    },
+    {
+      "idx": 82,
+      "version": "7",
+      "when": 1795909584348,
+      "tag": "0336_agenda_configurable_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 83,
+      "version": "7",
+      "when": 1795911314379,
+      "tag": "0337_identidad_whatsapp",
+      "breakpoints": true
+    },
+    {
+      "idx": 84,
+      "version": "7",
+      "when": 1795911317064,
+      "tag": "0338_identidad_whatsapp_datos",
+      "breakpoints": true
+    },
+    {
+      "idx": 85,
+      "version": "7",
+      "when": 1795914223528,
+      "tag": "0339_bandeja_whatsapp_web",
+      "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1795914233231,
+      "tag": "0340_bandeja_whatsapp_web_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1795914783359,
+      "tag": "0341_bandeja_multimedia",
+      "breakpoints": true
+    },
+    {
+      "idx": 88,
+      "version": "7",
+      "when": 1795914786082,
+      "tag": "0342_bandeja_multimedia_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 89,
+      "version": "7",
+      "when": 1795915414733,
+      "tag": "0343_seleccion_asistente",
+      "breakpoints": true
+    },
+    {
+      "idx": 90,
+      "version": "7",
+      "when": 1795915417410,
+      "tag": "0344_seleccion_asistente_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 91,
+      "version": "7",
+      "when": 1795916137836,
+      "tag": "0345_trazabilidad_mensajes",
+      "breakpoints": true
+    },
+    {
+      "idx": 92,
+      "version": "7",
+      "when": 1795916151086,
+      "tag": "0346_trazabilidad_mensajes_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 93,
+      "version": "7",
+      "when": 1795920145531,
+      "tag": "0347_sin_respuesta_contactos",
+      "breakpoints": true
+    },
+    {
+      "idx": 94,
+      "version": "7",
+      "when": 1795920155045,
+      "tag": "0348_sin_respuesta_contactos_datos",
+      "breakpoints": true
+    },
+    {
+      "idx": 95,
+      "version": "7",
+      "when": 1795929267914,
+      "tag": "0349_foto_contacto",
+      "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1795929280399,
+      "tag": "0350_foto_contacto_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 97,
+      "version": "7",
+      "when": 1795932888079,
+      "tag": "0351_mover_destacados_union",
+      "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1795938672966,
+      "tag": "0352_vigilancia_recepcion",
+      "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1795938684295,
+      "tag": "0353_vigilancia_recepcion_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1795943450238,
+      "tag": "0360_citas_nuevas",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1795943464418,
+      "tag": "0361_citas_nuevas_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1795947019473,
+      "tag": "0362_trazas_empleado_ia",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1795947029412,
+      "tag": "0363_trazas_empleado_ia_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1795965296257,
+      "tag": "0370_ventana_y_devolver_control",
+      "breakpoints": true
+    },
+    {
+      "idx": 105,
+      "version": "7",
+      "when": 1795989186190,
+      "tag": "0380_atendido_por",
+      "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1795989199013,
+      "tag": "0381_atendido_por_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 107,
+      "version": "7",
+      "when": 1795999110059,
+      "tag": "0390_temas_de_avisos",
+      "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1796004366813,
+      "tag": "0400_solicitud_visita_web",
+      "breakpoints": true
+    },
+    {
+      "idx": 109,
+      "version": "7",
+      "when": 1796009128743,
+      "tag": "0410_retirar_formularios_publicos",
+      "breakpoints": true
+    },
+    {
+      "idx": 110,
+      "version": "7",
+      "when": 1796018185830,
+      "tag": "0420_conocimiento_visible_y_uso_multimedia",
+      "breakpoints": true
+    },
+    {
+      "idx": 111,
+      "version": "7",
+      "when": 1796025891429,
+      "tag": "0430_retirar_claves_ia",
+      "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1796026977778,
+      "tag": "0440_infra_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 113,
+      "version": "7",
+      "when": 1796026978778,
+      "tag": "0441_infra_alerts_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 114,
+      "version": "7",
+      "when": 1796029159020,
+      "tag": "0450_notas_del_lead",
+      "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1796029174734,
+      "tag": "0451_notas_del_lead_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 116,
+      "version": "7",
+      "when": 1796044414925,
+      "tag": "0470_voz_empleado_ia",
+      "breakpoints": true
+    },
+    {
+      "idx": 117,
+      "version": "7",
+      "when": 1796044415925,
+      "tag": "0471_voz_empleado_ia_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 118,
+      "version": "7",
+      "when": 1796419753687,
+      "tag": "0480_copiloto_equipo",
+      "breakpoints": true
+    },
+    {
+      "idx": 119,
+      "version": "7",
+      "when": 1796419789710,
+      "tag": "0481_copiloto_equipo_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 120,
+      "version": "7",
+      "when": 1796478204393,
+      "tag": "0482_copiloto_citas_leads",
+      "breakpoints": true
+    },
+    {
+      "idx": 121,
+      "version": "7",
+      "when": 1796478290752,
+      "tag": "0484_copiloto_vinculacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 122,
+      "version": "7",
+      "when": 1796491311367,
+      "tag": "0485_copiloto_temas_celulares",
+      "breakpoints": true
+    },
+    {
+      "idx": 123,
+      "version": "7",
+      "when": 1796499362034,
+      "tag": "0486_copiloto_historial",
+      "breakpoints": true
+    },
+    {
+      "idx": 124,
+      "version": "7",
+      "when": 1796500006135,
+      "tag": "0488_mensajes_con_opciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 125,
+      "version": "7",
+      "when": 1796503480385,
+      "tag": "0489_copiloto_propuestas_finales",
+      "breakpoints": true
+    },
+    {
+      "idx": 126,
+      "version": "7",
+      "when": 1796512355580,
+      "tag": "0490_copiloto_bandeja_multimedia",
+      "breakpoints": true
+    },
+    {
+      "idx": 127,
+      "version": "7",
+      "when": 1796512901470,
+      "tag": "0491_grupos_bandeja",
+      "breakpoints": true
+    },
+    {
+      "idx": 128,
+      "version": "7",
+      "when": 1796521358316,
+      "tag": "0492_copiloto_confirmar_emojis",
+      "breakpoints": true
+    },
+    {
+      "idx": 129,
+      "version": "7",
+      "when": 1796529667457,
+      "tag": "0493_busqueda_texto_asistente",
+      "breakpoints": true
+    },
+    {
+      "idx": 130,
+      "version": "7",
+      "when": 1796566802442,
+      "tag": "0494_copiloto_paridad",
+      "breakpoints": true
+    },
+    {
+      "idx": 131,
+      "version": "7",
+      "when": 1796566803442,
+      "tag": "0495_spam_contenido",
+      "breakpoints": true
+    },
+    {
+      "idx": 132,
+      "version": "7",
+      "when": 1796598755803,
+      "tag": "0496_copiloto_memoria_audio",
+      "breakpoints": true
+    },
+    {
+      "idx": 133,
+      "version": "7",
+      "when": 1796598756803,
+      "tag": "0497_copiloto_periodos_equipo",
+      "breakpoints": true
+    },
+    {
+      "idx": 134,
+      "version": "7",
+      "when": 1796598757803,
+      "tag": "0498_copiloto_config",
+      "breakpoints": true
+    },
+    {
+      "idx": 135,
+      "version": "7",
+      "when": 1796598758803,
+      "tag": "0499_tasa_cop_ia",
+      "breakpoints": true
+    },
+    {
+      "idx": 136,
+      "version": "7",
+      "when": 1796598759803,
+      "tag": "0500_copiloto_llamadas",
+      "breakpoints": true
+    },
+    {
+      "idx": 137,
+      "version": "7",
+      "when": 1796598760803,
+      "tag": "0501_equipo_activo",
+      "breakpoints": true
+    },
+    {
+      "idx": 138,
+      "version": "7",
+      "when": 1796598761803,
+      "tag": "0502_equipo_activo_datos",
+      "breakpoints": true
+    },
+    {
+      "idx": 139,
+      "version": "7",
+      "when": 1796598762803,
+      "tag": "0503_copiloto_imagenes",
+      "breakpoints": true
+    },
+    {
+      "idx": 140,
+      "version": "7",
+      "when": 1796598763803,
+      "tag": "0504_copiloto_imagenes_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 141,
+      "version": "7",
+      "when": 1796598764803,
+      "tag": "0505_copiloto_imagenes_precios",
+      "breakpoints": true
+    },
+    {
+      "idx": 142,
+      "version": "7",
+      "when": 1796616701428,
+      "tag": "0506_copiloto_enviar_imagen",
+      "breakpoints": true
+    },
+    {
+      "idx": 143,
+      "version": "7",
+      "when": 1796616179364,
+      "tag": "0510_avisos_equipo",
+      "breakpoints": true
+    },
+    {
+      "idx": 144,
+      "version": "7",
+      "when": 1796616217703,
+      "tag": "0511_avisos_equipo_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 145,
+      "version": "7",
+      "when": 1796617652422,
+      "tag": "0520_conocimiento_canales",
+      "breakpoints": true
+    },
+    {
+      "idx": 146,
+      "version": "7",
+      "when": 1796598765803,
+      "tag": "0530_copiloto_videos",
+      "breakpoints": true
+    },
+    {
+      "idx": 147,
+      "version": "7",
+      "when": 1796598766803,
+      "tag": "0531_copiloto_videos_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 148,
+      "version": "7",
+      "when": 1796619549925,
+      "tag": "0540_encuestas_y_seguimiento",
+      "breakpoints": true
+    },
+    {
+      "idx": 149,
+      "version": "7",
+      "when": 1796619623659,
+      "tag": "0541_encuestas_y_seguimiento_security",
+      "breakpoints": true
+    },
+    {
+      "idx": 150,
+      "version": "7",
+      "when": 1796622179066,
+      "tag": "0550_uso_ia_sugerencias",
+      "breakpoints": true
+    },
+    {
+      "idx": 151,
+      "version": "7",
+      "when": 1796622180066,
+      "tag": "0560_copiloto_busqueda_web",
+      "breakpoints": true
+    }
+  ]
+}

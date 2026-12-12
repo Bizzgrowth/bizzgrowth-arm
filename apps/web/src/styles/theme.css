@@ -1,0 +1,751 @@
+/*
+ * TEMA COMÚN (7.9): tokens, `@theme`, variantes, base, utilidades y animaciones que comparten el
+ * panel (`index.css`) y las páginas públicas (`public.css`). Sin `@import "tailwindcss"` ni
+ * fuentes: cada entrada importa Tailwind con su propio alcance de escaneo y solo sus familias.
+ */
+
+/* Modo oscuro por clase `.dark` en <html> (la fija /theme-init.js antes del primer pintado). */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ───────────────────────── Tokens semánticos ─────────────────────────
+ * Paleta de Bizzgrowth ARM: primario azul de marca (algo más luminoso que el
+ * #1C3259 del logo para que los controles se distingan del texto) + acento verde de marca. El token se
+ * sigue llamando `--gold` (API estable: `bg-gold`, `text-gold-foreground`…), pero ya es verde.
+ * Todos los pares texto/fondo cumplen WCAG AA (≥ 4.5:1 texto normal). */
+:root {
+  color-scheme: light;
+  --background: oklch(0.985 0.004 247);
+  --foreground: oklch(0.22 0.025 262);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.22 0.025 262);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.22 0.025 262);
+  --primary: oklch(0.4 0.095 260);
+  --primary-foreground: oklch(0.99 0.003 247);
+  --secondary: oklch(0.955 0.01 250);
+  --secondary-foreground: oklch(0.27 0.03 262);
+  --muted: oklch(0.962 0.007 250);
+  --muted-foreground: oklch(0.49 0.025 260);
+  --accent: oklch(0.938 0.022 255);
+  --accent-foreground: oklch(0.27 0.06 262);
+  --gold: oklch(0.72 0.1 165);
+  --gold-foreground: oklch(0.28 0.05 166);
+  --success: oklch(0.47 0.115 158);
+  --success-foreground: oklch(0.99 0.003 247);
+  --warning: oklch(0.75 0.15 72);
+  --warning-foreground: oklch(0.3 0.07 60);
+  --destructive: oklch(0.52 0.2 27);
+  --destructive-foreground: oklch(0.99 0.003 247);
+  --info: oklch(0.56 0.12 230);
+  --border: oklch(0.912 0.009 252);
+  --input: oklch(0.875 0.012 252);
+  --ring: oklch(0.5 0.1 259);
+  --sidebar: oklch(0.975 0.006 250);
+  --sidebar-foreground: oklch(0.3 0.03 262);
+  --sidebar-active: oklch(1 0 0);
+  --sidebar-border: oklch(0.915 0.009 252);
+  --overlay: oklch(0.2 0.03 262 / 0.42);
+  --shadow-color: 222 47% 18%;
+  --scrollbar-thumb: oklch(0.22 0.025 262 / 0.2);
+  --scrollbar-thumb-hover: oklch(0.22 0.025 262 / 0.36);
+  --autofill-bg: oklch(0.97 0.02 255);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.165 0.018 264);
+  --foreground: oklch(0.955 0.006 250);
+  --card: oklch(0.205 0.02 264);
+  --card-foreground: oklch(0.955 0.006 250);
+  --popover: oklch(0.225 0.022 264);
+  --popover-foreground: oklch(0.955 0.006 250);
+  --primary: oklch(0.76 0.085 255);
+  --primary-foreground: oklch(0.17 0.03 264);
+  --secondary: oklch(0.26 0.022 264);
+  --secondary-foreground: oklch(0.93 0.008 250);
+  --muted: oklch(0.245 0.02 264);
+  --muted-foreground: oklch(0.73 0.02 256);
+  --accent: oklch(0.27 0.03 262);
+  --accent-foreground: oklch(0.95 0.01 250);
+  --gold: oklch(0.8 0.1 165);
+  --gold-foreground: oklch(0.22 0.04 166);
+  --success: oklch(0.72 0.14 158);
+  --success-foreground: oklch(0.18 0.03 160);
+  --warning: oklch(0.8 0.14 75);
+  --warning-foreground: oklch(0.22 0.05 60);
+  --destructive: oklch(0.72 0.16 25);
+  --destructive-foreground: oklch(0.15 0.02 25);
+  --info: oklch(0.72 0.11 230);
+  --border: oklch(0.29 0.022 264);
+  --input: oklch(0.34 0.024 264);
+  --ring: oklch(0.76 0.085 255);
+  --sidebar: oklch(0.185 0.02 264);
+  --sidebar-foreground: oklch(0.88 0.01 250);
+  --sidebar-active: oklch(0.255 0.026 264);
+  --sidebar-border: oklch(0.27 0.022 264);
+  --overlay: oklch(0.08 0.01 264 / 0.6);
+  --shadow-color: 225 40% 3%;
+  --scrollbar-thumb: oklch(0.95 0.006 250 / 0.18);
+  --scrollbar-thumb-hover: oklch(0.95 0.006 250 / 0.32);
+  --autofill-bg: oklch(0.25 0.035 262);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-gold: var(--gold);
+  --color-gold-foreground: var(--gold-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-info: var(--info);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-active: var(--sidebar-active);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-overlay: var(--overlay);
+}
+
+@theme {
+  --font-sans:
+    "Inter Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display:
+    "Plus Jakarta Sans Variable", "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Newsreader Variable", Georgia, "Times New Roman", serif;
+
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-2xl: 1.25rem;
+
+  --shadow-xs: 0 1px 2px hsl(var(--shadow-color) / 0.06);
+  --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.06), 0 1px 3px hsl(var(--shadow-color) / 0.08);
+  --shadow-md:
+    0 2px 4px hsl(var(--shadow-color) / 0.05), 0 6px 16px -4px hsl(var(--shadow-color) / 0.12);
+  --shadow-lg:
+    0 4px 8px hsl(var(--shadow-color) / 0.05), 0 16px 32px -8px hsl(var(--shadow-color) / 0.18);
+  --shadow-xl:
+    0 8px 16px hsl(var(--shadow-color) / 0.06), 0 28px 56px -12px hsl(var(--shadow-color) / 0.26);
+
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-in-out-quart: cubic-bezier(0.76, 0, 0.24, 1);
+  /* Curva única del sidebar (ancho, etiquetas y contenido): rápida al inicio, suave al final. */
+  --ease-sidebar: cubic-bezier(0.32, 0.72, 0, 1);
+  /* "Resorte" ligero en CSS para diálogos (sobrepaso mínimo, sin rebote visible). */
+  --ease-dialog: cubic-bezier(0.22, 1.18, 0.36, 1);
+
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-fade-in: fade-in 0.2s var(--ease-out-expo) both;
+
+  @keyframes shimmer {
+    from {
+      background-position: 150% 0;
+    }
+    to {
+      background-position: -50% 0;
+    }
+  }
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes float {
+    0%,
+    100% {
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+    50% {
+      transform: translate3d(-30px, 40px, 0) scale(1.08);
+    }
+  }
+}
+
+/* ───────────────────────── Base ───────────────────────── */
+@layer base {
+  *,
+  ::before,
+  ::after {
+    border-color: var(--border);
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    accent-color: var(--primary);
+    /* Páginas públicas (el body hace scroll): el hueco de la barra queda reservado siempre, así
+     * abrir un menú/diálogo (que bloquea el scroll) no cambia el ancho del documento. */
+    scrollbar-gutter: stable;
+  }
+  /* App autenticada: el documento NUNCA hace scroll; lo hace el contenedor del contenido
+   * (`[data-app-shell]`). Así ningún bloqueo de scroll de un overlay mueve la página. */
+  html:has(body [data-app-shell]) {
+    overflow: hidden;
+    scrollbar-gutter: auto;
+  }
+  /* El bloqueo de scroll de Radix (react-remove-scroll) compensa con margin/padding el ancho de
+   * la barra; con el hueco reservado eso DESPLAZARÍA el contenido: se anula la compensación. */
+  html body[data-scroll-locked] {
+    /* biome-ignore lint/complexity/noImportantStyles: anula la compensación inline de Radix */
+    margin-right: 0 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: anula la compensación inline de Radix */
+    padding-right: 0 !important;
+  }
+
+  /* Barras de desplazamiento finas y temáticas en TODO elemento desplazable. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+  }
+  /* Safari (sin `scrollbar-color`): pseudo-elementos WebKit. */
+  @supports not (scrollbar-color: auto) {
+    ::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      border: 3px solid transparent;
+      border-radius: 999px;
+      background: var(--scrollbar-thumb) padding-box;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: var(--scrollbar-thumb-hover) padding-box;
+    }
+    ::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+  }
+  body {
+    background: var(--background);
+    color: var(--foreground);
+    font-family: var(--font-sans);
+    min-height: 100dvh;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+  }
+  /* Plus Jakarta Sans trae un espacio muy estrecho (~0,13 em): con el tracking negativo las
+     palabras se veían pegadas ("AnaMaríaTorres"). Se compensa en todo texto con esta fuente. */
+  h1,
+  h2,
+  h3,
+  h4,
+  .font-display {
+    word-spacing: 0.12em;
+  }
+  /* Los navegadores reinician `word-spacing` en los controles de formulario: un título que es un
+     botón ("Ver ficha de…" en las tarjetas de propietarios) perdía la compensación y se leía
+     "HernánEcheverri". Que hereden la del título. */
+  :is(h1, h2, h3, h4, .font-display) :is(button, input, select, textarea) {
+    word-spacing: inherit;
+  }
+  /* Serif del portal: espacio entre palabras propio (sin la compensación de Jakarta), cifras
+     alineadas para precios y tamaños ópticos automáticos. */
+  .font-serif {
+    word-spacing: normal;
+    letter-spacing: -0.01em;
+    font-variant-numeric: lining-nums;
+  }
+  /* Páginas públicas (`public.html` marca <html data-public>): solo las dos familias de la
+     marca (Newsreader + Inter, docs/diseno/MARCA.md). Los títulos que no son serif usan Inter y
+     Plus Jakarta Sans (la del panel) no se descarga; sin su compensación de espacio. */
+  [data-public] {
+    --font-display: var(--font-sans);
+  }
+  [data-public] :is(h1, h2, h3, h4, .font-display):not(.font-serif) {
+    word-spacing: normal;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  ::selection {
+    background: color-mix(in oklch, var(--primary) 24%, transparent);
+    color: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  :focus:not(:focus-visible) {
+    outline: none;
+  }
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+  input,
+  textarea,
+  [contenteditable="true"] {
+    caret-color: var(--primary);
+  }
+  /* Autocompletado del navegador con los colores de nuestros campos (sin el amarillo/azul). */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  textarea:-webkit-autofill,
+  select:-webkit-autofill {
+    -webkit-text-fill-color: var(--foreground);
+    caret-color: var(--primary);
+    box-shadow: 0 0 0 1000px var(--autofill-bg) inset;
+    transition:
+      background-color 600000s 0s,
+      color 600000s 0s;
+  }
+  input:-webkit-autofill:focus-visible {
+    box-shadow:
+      0 0 0 1000px var(--autofill-bg) inset,
+      0 0 0 3px color-mix(in oklch, var(--ring) 20%, transparent);
+  }
+  /* Sin flechas nativas en campos numéricos ni "x" nativa en búsquedas. */
+  input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-decoration {
+    -webkit-appearance: none;
+  }
+  ::placeholder {
+    opacity: 1;
+  }
+  img,
+  video {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+/* ───────────────────────── Animaciones de overlays (Radix data-state) ─────────────────────────
+ * CSS puro: corre en el compositor y Radix Presence espera `animationend` para desmontar. */
+@keyframes overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes overlay-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--pop-x, 0), var(--pop-y, 0)) scale(0.95);
+  }
+}
+@keyframes pop-out {
+  to {
+    opacity: 0;
+    transform: translate(calc(var(--pop-x, 0) / 2), calc(var(--pop-y, 0) / 2)) scale(0.97);
+  }
+}
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.96);
+  }
+}
+@keyframes dialog-out {
+  to {
+    opacity: 0;
+    transform: translateY(4px) scale(0.98);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: var(--sheet-from);
+  }
+}
+@keyframes sheet-out {
+  to {
+    transform: var(--sheet-from);
+  }
+}
+
+@utility anim-overlay {
+  &[data-state="open"] {
+    animation: overlay-in 0.22s var(--ease-out-expo);
+  }
+  &[data-state="closed"] {
+    animation: overlay-out 0.16s ease-in forwards;
+  }
+}
+
+@utility anim-pop {
+  transform-origin: var(
+    --radix-dropdown-menu-content-transform-origin,
+    var(
+      --radix-popover-content-transform-origin,
+      var(
+        --radix-tooltip-content-transform-origin,
+        var(--radix-select-content-transform-origin, center)
+      )
+    )
+  );
+  &[data-side="top"] {
+    --pop-y: 4px;
+  }
+  &[data-side="bottom"] {
+    --pop-y: -4px;
+  }
+  &[data-side="left"] {
+    --pop-x: 4px;
+  }
+  &[data-side="right"] {
+    --pop-x: -4px;
+  }
+  &[data-state="open"],
+  &[data-state="delayed-open"],
+  &[data-state="instant-open"] {
+    animation: pop-in 0.18s var(--ease-out-expo);
+  }
+  &[data-state="closed"] {
+    animation: pop-out 0.12s ease-in forwards;
+  }
+}
+
+@utility anim-dialog {
+  &[data-state="open"] {
+    animation: dialog-in 0.34s var(--ease-dialog);
+  }
+  &[data-state="closed"] {
+    animation: dialog-out 0.15s ease-in forwards;
+  }
+}
+
+@utility anim-sheet {
+  &[data-state="open"] {
+    animation: sheet-in 0.42s var(--ease-out-expo);
+  }
+  &[data-state="closed"] {
+    animation: sheet-out 0.24s var(--ease-in-out-quart) forwards;
+  }
+}
+
+/* Superficie de skeleton con brillo animado. */
+/* Fondo de cuadros (transparencia) para el editor de imágenes. */
+@utility bg-checker {
+  background-color: var(--muted);
+  background-image:
+    linear-gradient(
+      45deg,
+      color-mix(in oklab, var(--foreground) 7%, transparent) 25%,
+      transparent 25%
+    ),
+    linear-gradient(
+      -45deg,
+      color-mix(in oklab, var(--foreground) 7%, transparent) 25%,
+      transparent 25%
+    ),
+    linear-gradient(
+      45deg,
+      transparent 75%,
+      color-mix(in oklab, var(--foreground) 7%, transparent) 75%
+    ),
+    linear-gradient(
+      -45deg,
+      transparent 75%,
+      color-mix(in oklab, var(--foreground) 7%, transparent) 75%
+    );
+  background-size: 16px 16px;
+  background-position:
+    0 0,
+    0 8px,
+    8px -8px,
+    -8px 0;
+}
+
+@utility skeleton-surface {
+  background-color: var(--muted);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklch, var(--card) 70%, transparent) 50%,
+    transparent 100%
+  );
+  background-size: 200% 100%;
+  animation: var(--animate-shimmer);
+}
+
+/* Fotos de portada: "Ken Burns" lento (solo transform). */
+@keyframes ken-burns {
+  from {
+    transform: scale(1.04) translate3d(0, 0, 0);
+  }
+  to {
+    transform: scale(1.14) translate3d(-1.5%, -1%, 0);
+  }
+}
+/* Anillo que se expande y desvanece (estados vacíos). */
+@keyframes ring-pulse {
+  0% {
+    opacity: 0.9;
+    transform: scale(0.85);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.15);
+  }
+}
+/* Puntos de "escribiendo…". */
+@keyframes typing-dot {
+  0%,
+  60%,
+  100% {
+    opacity: 0.35;
+    transform: translateY(0);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(-3px);
+  }
+}
+
+/* ───────────────────────── Entradas escalonadas y revelado ─────────────────────────
+ * CSS puro (transform/opacity, compositor). No bloquean clics ni retienen la página. */
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+/* Hijos directos entran escalonados (40 ms entre cada uno, máx. 10 escalones). */
+@utility stagger-children {
+  & > * {
+    animation: rise-in 0.36s var(--ease-out-expo) both;
+  }
+  & > :nth-child(2) {
+    animation-delay: 40ms;
+  }
+  & > :nth-child(3) {
+    animation-delay: 80ms;
+  }
+  & > :nth-child(4) {
+    animation-delay: 120ms;
+  }
+  & > :nth-child(5) {
+    animation-delay: 160ms;
+  }
+  & > :nth-child(6) {
+    animation-delay: 200ms;
+  }
+  & > :nth-child(7) {
+    animation-delay: 240ms;
+  }
+  & > :nth-child(8) {
+    animation-delay: 270ms;
+  }
+  & > :nth-child(9) {
+    animation-delay: 300ms;
+  }
+  & > :nth-child(n + 10) {
+    animation-delay: 320ms;
+  }
+}
+/* Revelado al hacer scroll con animaciones ligadas al scroll (sin JS). Sin soporte: visible. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal-on-scroll {
+      animation: rise-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 35%;
+    }
+    /* Tarjetas del portal y del catálogo: solo transform. Un fundido dejaba las tarjetas
+       que asoman por el borde casi transparentes y la auditoría de contraste las daba por
+       ilegibles (1,01:1); la subida con escala se nota igual y el texto siempre es legible. */
+    .reveal-rise {
+      animation: reveal-rise linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 40%;
+    }
+  }
+}
+@keyframes reveal-rise {
+  from {
+    transform: translateY(2rem) scale(0.97);
+  }
+}
+/* Fondo del hero del catálogo: baja 120 px en los primeros 600 px de scroll (parallax). */
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .hero-parallax {
+      animation: hero-parallax linear both;
+      animation-timeline: scroll(root);
+      animation-range: 0 600px;
+    }
+  }
+}
+@keyframes hero-parallax {
+  to {
+    transform: translateY(120px);
+  }
+}
+/* Ficha pública: la barra de contacto fija (móvil/tableta) no tapa el final de la página.
+   Clase en <body> puesta por la barra (NO `body:has(...)`: con :has en body cada cambio del DOM
+   recalcula estilos de toda la página; en Lighthouse móvil costaba >1 s de estilo/diseño). */
+@media (width < 64rem) {
+  body.with-contact-bar {
+    padding-bottom: 5.5rem;
+  }
+}
+/* Portal: única entrada orquestada del inicio. La foto (LCP) solo cambia de escala, nunca de
+   opacidad (no retrasa el LCP); el texto y el buscador suben escalonados. */
+@keyframes hero-photo {
+  from {
+    transform: scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hero-photo {
+    animation: hero-photo 1.8s var(--ease-out-expo) both;
+  }
+  /* Las islas son contenedores `display: contents`: la animación va en su contenido. */
+  .hero-enter > *,
+  .hero-enter > [data-island] > * {
+    animation: rise-in 0.7s var(--ease-out-expo) both;
+  }
+  .hero-enter > [data-island] {
+    animation: none;
+  }
+  .hero-enter > :nth-child(2),
+  .hero-enter > :nth-child(2) > * {
+    animation-delay: 90ms;
+  }
+  .hero-enter > :nth-child(3),
+  .hero-enter > :nth-child(3) > * {
+    animation-delay: 160ms;
+  }
+  .hero-enter > :nth-child(4),
+  .hero-enter > :nth-child(4) > * {
+    animation-delay: 230ms;
+  }
+}
+/* Portal abierto con filtros (`/?q=…`): el HTML pre-renderizado trae el inicio curado; se oculta
+   ANTES del primer pintado (atributo que pone theme-init.js) para no moverlo al hidratar. */
+[data-portal-filtered] [data-portal-highlights],
+[data-portal-listing] [data-portal-highlights] {
+  display: none;
+}
+/* Mismo caso en el listado aún sin hidratar: ni «Todos los inmuebles» ni su línea de
+   conteo (dejaban un hueco grande entre el título y los filtros y saltaban al hidratar); en su
+   lugar, el esqueleto del título «N inmuebles en …». Solo dentro de las islas (HTML estático). */
+[data-portal-filtered] [data-island] [data-portal-all] {
+  display: none;
+}
+[data-portal-filtered] [data-island] [data-portal-filtered-only] {
+  display: block;
+}
+/* Cruce skeleton → contenido: el contenido aparece con un fundido corto. */
+@utility content-in {
+  animation: fade-in 0.24s var(--ease-out-expo) both;
+}
+
+/* ───────────────────────── Entrada de página ─────────────────────────
+ * La navegación NO usa View Transitions (bloquean la interacción mientras duran). Cada página
+ * nueva se monta al instante y solo su entrada se anima, sin retener la anterior. */
+:root {
+  view-transition-name: none;
+}
+.page-enter {
+  /* `backwards`, no `both`: con relleno hacia adelante la animación de `transform` sigue «en
+     efecto» al terminar y el contenedor pasa a ser bloque contenedor de los `position: fixed`
+     (las barras de guardar de los formularios quedaban al final de la página, no fijas abajo). */
+  animation: page-enter 0.18s var(--ease-out-expo) backwards;
+}
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-enter {
+    animation: none;
+  }
+}
+
+/* Cambio de tema: revelación circular desde el botón (solo durante el cambio). */
+html.vt-theme {
+  view-transition-name: root;
+}
+html.vt-theme::view-transition-old(root),
+html.vt-theme::view-transition-new(root) {
+  mix-blend-mode: normal;
+}
+html.vt-theme::view-transition-old(root) {
+  animation: none;
+}
+html.vt-theme::view-transition-new(root) {
+  animation: theme-reveal 0.55s var(--ease-in-out-quart);
+}
+@keyframes theme-reveal {
+  from {
+    clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0));
+  }
+  to {
+    clip-path: circle(var(--vt-r, 150vmax) at var(--vt-x, 50%) var(--vt-y, 0));
+  }
+}
+
+/* ───────────────────────── Movimiento reducido ───────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    /* biome-ignore lint/complexity/noImportantStyles: reduce el movimiento por accesibilidad */
+    animation-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduce el movimiento por accesibilidad */
+    animation-iteration-count: 1 !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduce el movimiento por accesibilidad */
+    transition-duration: 0.01ms !important;
+    /* biome-ignore lint/complexity/noImportantStyles: reduce el movimiento por accesibilidad */
+    scroll-behavior: auto !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    /* biome-ignore lint/complexity/noImportantStyles: sin transiciones de vista con movimiento reducido */
+    animation: none !important;
+  }
+}

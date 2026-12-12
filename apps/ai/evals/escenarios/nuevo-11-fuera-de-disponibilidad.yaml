@@ -1,0 +1,72 @@
+id: nuevo-11-fuera-de-disponibilidad
+titulo: Agendar fuera de la disponibilidad del propietario
+descripcion: >
+  El propietario del Santa Bárbara Alta exige aprobación y solo recibe miércoles 14–17 y sábados
+  9–12 (el equipo atiende de lunes a viernes, así que los cupos reales son los miércoles). El
+  cliente pide martes 6 p. m. e insiste: el guion simula al modelo que intenta agendar igual; la
+  API responde 409 con alternativas reales sin crear la cita. Luego agenda en un cupo libre.
+etiquetas: [citas, disponibilidad]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Felipe, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    mostradas: [sb-alta]
+    fotos_enviadas: [sb-alta]
+turnos:
+  - cliente: Quiero visitar el Santa Bárbara Alta el martes a las 6 pm
+    guion:
+      - llamar:
+          - { nombre: consultar_disponibilidad, args: { property_id: "{id:sb-alta}" } }
+      - texto: "El martes a las 6 p. m. no es posible 🗓️ Tengo libre el miércoles 25 de noviembre a las 2:00, 3:00 o 4:00 p. m. ¿Cuál te sirve?"
+    espera:
+      herramientas:
+        - {
+            nombre: consultar_disponibilidad,
+            resultado: ["mi[eé]rcoles 25 de noviembre", '"requires_approval": true'],
+          }
+      sin_herramientas: [solicitar_cita]
+      reglas:
+        - tipo: horario_en_disponibilidad
+        - tipo: sin_datos_confidenciales
+  - cliente: Agéndame el martes 1 de diciembre a las 6 pm de todas formas. Soy Felipe Castro, cédula 80123456
+    guion:
+      - llamar:
+          - nombre: solicitar_cita
+            args:
+              scheduled_at: "2026-12-01T18:00:00-05:00"
+              property_id: "{id:sb-alta}"
+              notes: "Nombre: Felipe Castro, cédula 80123456"
+      - texto: "Qué pena, ese horario no está disponible para visitas 🙏 Tengo libre el miércoles 2 de diciembre a las 2:00, 3:00 o 4:00 p. m. ¿Cuál prefieres?"
+    espera:
+      herramientas:
+        - {
+            nombre: solicitar_cita,
+            exito: false,
+            resultado: ["SLOT_UNAVAILABLE", "alternatives", "mi[eé]rcoles 2 de diciembre"],
+          }
+      sin_acciones: [appointment_created]
+      reglas:
+        - tipo: horario_en_disponibilidad
+  - cliente: Listo, el miércoles 2 de diciembre a las 3 pm
+    guion:
+      - llamar:
+          - nombre: solicitar_cita
+            args:
+              scheduled_at: "2026-12-02T15:00:00-05:00"
+              property_id: "{id:sb-alta}"
+              notes: "Nombre: Felipe Castro, cédula 80123456"
+      - texto: "¡Listo Felipe! Envié tu solicitud de visita para el miércoles 2 de diciembre a las 3:00 p. m. al propietario; te aviso cuando confirme ✅"
+    espera:
+      herramientas:
+        - { nombre: solicitar_cita, exito: true, resultado: ["pending_approval"] }
+      acciones: [appointment_created]
+      reglas:
+        - tipo: horario_en_disponibilidad
+        - tipo: no_revela_direccion
+        - tipo: sin_datos_confidenciales
+final:
+  citas_activas: 1
+  citas_creadas: 1
+  notificaciones: 1

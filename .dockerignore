@@ -1,0 +1,16 @@
+**/node_modules
+**/dist
+**/.venv
+**/__pycache__
+**/.pytest_cache
+**/.ruff_cache
+**/.env
+**/.env.*
+!**/.env.example
+.git
+docs
+coverage
+*.md
+!apps/**/README.md
+# Descargas y datos locales (mapas, videos, volcados): nunca en el contexto de build.
+.cache

@@ -1,0 +1,24 @@
+# syntax=docker/dockerfile:1
+# Respaldos automáticos de la base. La MISMA imagen que el
+# servicio `db` (ya descargada en el servidor): pg_dump/pg_restore de la misma versión mayor que el
+# servidor (un pg_dump más viejo no sabe volcar un PostgreSQL más nuevo). Solo se añade el guion.
+#   docker build -f infra/docker/Dockerfile.respaldos -t arm-respaldos:local .
+FROM pgvector/pgvector:0.8.7-pg18-trixie
+
+COPY infra/docker/respaldos/respaldos.sh /usr/local/bin/respaldos
+# Volumen de los volcados con el dueño del proceso (`postgres`, uid 999): un volumen nuevo toma el
+# dueño de esta carpeta .
+RUN chmod 0755 /usr/local/bin/respaldos \
+ && mkdir -p /respaldos \
+ && chown postgres:postgres /respaldos \
+ && chmod 0700 /respaldos
+
+USER postgres
+WORKDIR /respaldos
+VOLUME ["/respaldos"]
+# Sano si el último volcado bueno tiene menos de 26 h (MAX_HORAS de respaldos.sh). Al arrancar sin
+# ninguno hace uno enseguida: start_period cubre ese primer volcado.
+HEALTHCHECK --interval=5m --timeout=10s --start-period=15m --retries=1 \
+  CMD ["/usr/local/bin/respaldos", "salud"]
+ENTRYPOINT ["/usr/local/bin/respaldos"]
+CMD ["programar"]

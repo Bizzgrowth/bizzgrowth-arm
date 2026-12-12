@@ -1,0 +1,26 @@
+{
+  "name": "@inmobiliaria/contracts",
+  "version": "2.0.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts",
+    "./guards": "./src/guards.ts",
+    "./geo-public": "./src/geo-public.ts",
+    "./legal": "./src/legal.ts",
+    "./seo": "./src/seo.ts",
+    "./site": "./src/site.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "vitest": "^5.1.0"
+  }
+}

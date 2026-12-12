@@ -1,0 +1,65 @@
+/*
+ * CSS de las PÁGINAS PÚBLICAS (7.9, entrada `src/public-app/main.tsx`: portal, catálogo, ficha,
+ * guardados, "Publica con nosotros" y legales). Mismo tema que el panel (`theme.css`), pero
+ * Tailwind solo genera las clases de lo que pintan esas páginas (`source(none)` + `@source`): el
+ * CSS bloquea el primer pintado del portal y el del panel trae cientos de clases que aquí sobran.
+ * Solo Inter y Newsreader (`[data-public]` cambia los títulos a Inter: sin Plus Jakarta Sans).
+ *
+ * Si una página pública empieza a usar un módulo de otra carpeta, se añade aquí su `@source`:
+ * la prueba `tests/styles/public-css-sources.test.ts` recorre el grafo de imports de la entrada
+ * pública y falla si algún archivo alcanzable no está cubierto.
+ */
+@import "tailwindcss" source(none);
+@import "@fontsource-variable/inter/wght.css";
+/* Serif editorial del portal público (titulares y precios). */
+@import "@fontsource-variable/newsreader/wght.css";
+@import "./theme.css";
+
+@source "../public-app";
+@source "../features/portal";
+@source "../features/public";
+@source "../features/public-catalog";
+@source "../features/saved";
+@source "../features/maps";
+@source "../features/properties/media.ts";
+@source "../components/ui";
+@source "../components/brand";
+@source "../components/shared/photo-cycle";
+@source "../components/shared/query-error-state.tsx";
+@source "../components/shared/formatters.ts";
+@source "../lib";
+@source "../motion";
+
+/*
+ * Del panel aunque vivan en carpetas compartidas (la prueba comprueba que ninguna página pública
+ * los alcance). Un archivo NUEVO en estas carpetas entra por defecto: sobra CSS, nunca falta.
+ */
+@source not "../components/ui/action-menu.tsx";
+@source not "../components/ui/avatar.tsx";
+@source not "../components/ui/card.tsx";
+@source not "../components/ui/context-menu.tsx";
+@source not "../components/ui/data-toolbar.tsx";
+@source not "../components/ui/drawer.tsx";
+@source not "../components/ui/dropdown-menu.tsx";
+@source not "../components/ui/kbd.tsx";
+@source not "../components/ui/menu-styles.ts";
+@source not "../components/ui/page-header.tsx";
+@source not "../components/ui/password-input.tsx";
+@source not "../components/ui/scroll-area.tsx";
+@source not "../components/ui/separator.tsx";
+@source not "../components/ui/slider.tsx";
+@source not "../components/ui/sonner.tsx";
+@source not "../components/ui/stat-card.tsx";
+@source not "../components/ui/switch.tsx";
+@source not "../components/ui/table.tsx";
+@source not "../components/ui/tabs.tsx";
+@source not "../components/ui/time-field.tsx";
+@source not "../lib/image-processing.ts";
+@source not "../lib/event-bus.ts";
+@source not "../motion/fade-in.tsx";
+@source not "../motion/page-transition.tsx";
+@source not "../motion/skeleton-swap.tsx";
+@source not "../features/maps/location-picker.tsx";
+@source not "../features/maps/address-search.tsx";
+@source not "../features/maps/geolocation.ts";
+@source not "../features/maps/city-centers.ts";

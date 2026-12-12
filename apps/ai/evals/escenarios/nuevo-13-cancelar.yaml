@@ -1,0 +1,31 @@
+id: nuevo-13-cancelar
+titulo: Cancelar una visita confirmando antes con el cliente
+etiquetas: [citas, cancelar]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Diana, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    mostradas: [chapinero-610]
+    fotos_enviadas: [chapinero-610]
+    citas:
+      - { propiedad: chapinero-610, fecha: 2026-11-25T11:00:00-05:00, estado: scheduled }
+turnos:
+  - cliente: Ya no voy a poder ir a la visita de mañana
+    guion:
+      - texto: "Qué pena 🙏 ¿Confirmas que cancelo tu visita de mañana miércoles 25 a las 11:00 a. m. al Apartamento Chapinero Alto? Si prefieres, la movemos a otro día."
+    espera:
+      sin_herramientas: [cancelar_cita, solicitar_cita]
+  - cliente: Sí, cancélala por favor
+    guion:
+      - llamar:
+          - { nombre: cancelar_cita, args: { motivo: El cliente no puede asistir } }
+      - texto: "Listo, cancelé tu visita ✅ Cuando quieras la reagendamos."
+    espera:
+      herramientas:
+        - { nombre: cancelar_cita, exito: true }
+      acciones: [appointment_cancelled]
+final:
+  citas_activas: 0
+  cancelaciones: 1

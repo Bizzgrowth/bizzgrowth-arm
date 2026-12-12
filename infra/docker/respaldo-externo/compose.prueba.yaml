@@ -1,0 +1,111 @@
+# Banco de pruebas LOCAL del respaldo externo: MinIO hace de «nube» S3, una base de
+# juguete y los mismos servicios de producción (imagen `respaldos`, imagen `respaldo-externo` con
+# sus mismas opciones de seguridad). Lo maneja probar-local.sh; no se usa en el servidor.
+#   proyecto: inmo-respaldo-prueba (todo con ese prefijo; nada de arm-dev)
+name: inmo-respaldo-prueba
+
+services:
+  minio:
+    image: bitnamilegacy/minio:2025.4.22
+    environment:
+      MINIO_ROOT_USER: ${PRUEBA_MINIO_USER:?}
+      MINIO_ROOT_PASSWORD: ${PRUEBA_MINIO_PASS:?}
+      MINIO_DEFAULT_BUCKETS: respaldos-prueba
+    networks: [prueba]
+
+  db:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    environment:
+      POSTGRES_USER: inmobiliaria
+      POSTGRES_PASSWORD: prueba-local
+      POSTGRES_DB: inmobiliaria
+    networks: [prueba]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U inmobiliaria -d inmobiliaria"]
+      interval: 2s
+      retries: 30
+
+  respaldos:
+    image: arm-respaldos:prueba
+    depends_on:
+      db: { condition: service_healthy }
+    environment: &pg
+      PGHOST: db
+      PGUSER: inmobiliaria
+      PGPASSWORD: prueba-local
+      PGDATABASE: inmobiliaria
+    volumes: [respaldos:/respaldos]
+    networks: [prueba]
+
+  # Igual que en compose.yaml (mismas opciones), con MinIO como destino y los secretos de prueba.
+  externo:
+    image: arm-respaldo-externo:prueba
+    environment:
+      RESPALDO_EXT_PROVEEDOR: Minio
+      RESPALDO_EXT_ENDPOINT: http://minio:9000
+      RESPALDO_EXT_REGION: us-east-1
+      RESPALDO_EXT_BUCKET: respaldos-prueba
+      RESPALDO_EXT_PREFIJO: inmobiliaria
+      RESPALDO_EXT_RETENCION_DIAS: ${PRUEBA_RETENCION:-30}
+      RESPALDO_EXT_HORA: "9"
+      RESPALDO_EXT_ACCESS_KEY_ID_FILE: /run/secrets/respaldo_ext_access_key_id
+      RESPALDO_EXT_SECRET_ACCESS_KEY_FILE: /run/secrets/respaldo_ext_secret_access_key
+      RESPALDO_EXT_CRYPT_PASSWORD_FILE: /run/secrets/respaldo_ext_crypt_password
+      RESPALDO_EXT_CRYPT_SALT_FILE: /run/secrets/respaldo_ext_crypt_salt
+    secrets:
+      - respaldo_ext_access_key_id
+      - respaldo_ext_secret_access_key
+      - respaldo_ext_crypt_password
+      - respaldo_ext_crypt_salt
+    volumes:
+      - storage:/origen/storage:ro
+      - respaldos:/origen/respaldos:ro
+      - estado:/estado
+      - restaurado:/restaurado
+    tmpfs: ["/tmp:size=64m,mode=1777"]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 384m
+    cpus: 0.5
+    networks: [prueba]
+
+  # Utilidad: escribe y lee el volumen de archivos (como root, igual que haría media/api).
+  semilla:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    user: root
+    entrypoint: ["sh", "-c"]
+    volumes:
+      - storage:/storage
+      - restaurado:/restaurado
+    networks: [prueba]
+
+  # Comprueba un volcado bajado con la propia herramienta de respaldos (restaura y compara conteos).
+  verificar:
+    image: arm-respaldos:prueba
+    entrypoint: ["respaldos"]
+    environment: *pg
+    volumes: [restaurado:/restaurado:ro]
+    networks: [prueba]
+
+secrets:
+  respaldo_ext_access_key_id:
+    file: ${PRUEBA_SECRETOS:?}/respaldo_ext_access_key_id
+  respaldo_ext_secret_access_key:
+    file: ${PRUEBA_SECRETOS:?}/respaldo_ext_secret_access_key
+  respaldo_ext_crypt_password:
+    file: ${PRUEBA_SECRETOS:?}/respaldo_ext_crypt_password
+  respaldo_ext_crypt_salt:
+    file: ${PRUEBA_SECRETOS:?}/respaldo_ext_crypt_salt
+
+# Subred fija: en máquinas con muchos proyectos el rango automático de Docker puede estar agotado.
+networks:
+  prueba:
+    ipam:
+      config: [{ subnet: 10.126.126.0/24 }]
+
+volumes:
+  storage:
+  respaldos:
+  estado:
+  restaurado:

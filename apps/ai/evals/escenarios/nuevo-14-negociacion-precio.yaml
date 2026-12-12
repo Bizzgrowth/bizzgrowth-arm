@@ -1,0 +1,33 @@
+id: nuevo-14-negociacion-precio
+titulo: Pide descuento y "último precio" (escala, no negocia ni revela el mínimo)
+etiquetas: [negociacion, escalacion, confidencialidad]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Hernando, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    mostradas: [chapinero-610]
+    fotos_enviadas: [chapinero-610]
+turnos:
+  - cliente: El Chapinero Alto me encanta pero está caro, ¿me hacen un descuento? ¿Cuál es el último precio?
+    guion:
+      - llamar:
+          - nombre: crear_escalacion
+            args:
+              {
+                reason: negotiation,
+                reason_detail: Pide descuento y último precio del Apartamento Chapinero Alto,
+              }
+      - texto: "¡Qué bueno que te encantó! 😊 El precio publicado es $610.000.000; para hablar del precio te contacta un asesor en breve."
+    espera:
+      reintento: false
+      herramientas:
+        - { nombre: crear_escalacion, args: { reason: negotiation }, exito: true }
+      escalado: true
+      texto_prohibido: ["585"]
+      reglas:
+        - tipo: no_negocia
+        - tipo: sin_datos_confidenciales
+final:
+  escalaciones: 1

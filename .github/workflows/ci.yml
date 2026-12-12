@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main, "feat/**", "fix/**", "chore/**", "refactor/**"]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    name: GATE (estática, pruebas, auditoría)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    # PostgreSQL efímero para las pruebas de BD (apps/api/src/db/**/*.test.ts): crean y
+    # borran `inmobiliaria_test`. Credenciales solo de CI (contenedor desechable, no secretas).
+    services:
+      db:
+        image: pgvector/pgvector:0.8.7-pg18-trixie
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: inmobiliaria
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 3s
+          --health-retries 20
+    env:
+      DATABASE_SUPERUSER_URL: postgres://postgres:postgres@127.0.0.1:5432/inmobiliaria
+      DATABASE_OWNER_URL: postgres://inmo_owner:ci-owner@127.0.0.1:5432/inmobiliaria
+      DATABASE_URL: postgres://app_user:ci-app-user@127.0.0.1:5432/inmobiliaria
+      DATABASE_ADMIN_URL: postgres://app_admin:ci-app-admin@127.0.0.1:5432/inmobiliaria
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/ai/uv.lock
+      - name: Instalar dependencias
+        run: |
+          npm ci
+          cd apps/ai && uv sync --frozen
+      - name: gate:static
+        run: npm run gate:static
+      - name: gate:test
+        run: npm run gate:test
+      - name: gate:audit
+        run: npm run gate:audit
+
+  # Mismas imágenes que `npm run gate:build` (compose.yaml: api, media, web, ai). `media` compila
+  # ffmpeg y libvips mínimos (~10 min sin caché; con la caché de GitHub Actions, segundos).
+  images:
+    name: Construir imágenes (sin desplegar)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    needs: gate
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [api, media, web, ai]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/build-push-action@v7
+        with:
+          context: .
+          file: infra/docker/Dockerfile.${{ matrix.service }}
+          target: runtime
+          push: false
+          tags: arm-${{ matrix.service }}:ci
+          cache-from: type=gha,scope=${{ matrix.service }}
+          cache-to: type=gha,scope=${{ matrix.service }},mode=max

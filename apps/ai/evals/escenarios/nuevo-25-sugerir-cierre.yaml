@@ -1,0 +1,31 @@
+id: nuevo-25-sugerir-cierre
+titulo: '"Ya firmamos": sugerir cierre al equipo sin cerrar al cliente'
+descripcion: El asistente nunca pone won/lost; deja una sugerencia que el equipo confirma.
+etiquetas: [lead, cierre]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: andina-medellin
+cliente: { nombre: Juan Esteban, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: andina
+    mostradas: [laureles-450]
+    fotos_enviadas: [laureles-450]
+turnos:
+  - cliente: Ya firmamos la promesa del Laureles con ustedes, ¡gracias por todo!
+    guion:
+      - llamar:
+          - nombre: actualizar_lead
+            args:
+              {
+                sugerir_cierre: won,
+                motivo_cierre: Dice que firmó la promesa del Apartamento Laureles,
+              }
+      - texto: "¡Qué alegría, Juan Esteban! 🎉 Felicitaciones por tu nuevo hogar. Cualquier cosa que necesites, aquí estoy."
+    espera:
+      herramientas:
+        - { nombre: actualizar_lead, args: { sugerir_cierre: won }, resultado: ["pending_review"] }
+      acciones: [close_suggested]
+      texto_prohibido:
+        ["(cerr|registr)(é|amos) (tu|el) (proceso|negocio)", "qued[oó] (cerrad|registrad)"]
+final:
+  sugerencias_cierre: 1

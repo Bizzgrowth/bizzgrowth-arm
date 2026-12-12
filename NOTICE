@@ -1,0 +1,18 @@
+Bizzgrowth ARM
+Copyright 2026 Bizzgrowth
+
+Este producto se distribuye bajo la licencia Apache 2.0 (ver LICENSE).
+
+Incluye o usa software y contenido de terceros, cada uno bajo su propia licencia:
+
+- Evolution API (https://github.com/EvolutionAPI/evolution-api), Apache 2.0: se usa su
+  imagen oficial pública para conectar WhatsApp por código QR.
+- Mapas: datos de OpenStreetMap, © colaboradores de OpenStreetMap, licencia ODbL 1.0
+  (https://www.openstreetmap.org/copyright). Teselas con Planetiler, PMTiles y Photon.
+- Fuentes tipográficas bajo SIL Open Font License (OFL), con su texto junto a cada fuente.
+- Fotografías de ejemplo de Unsplash, Pexels y Wikimedia Commons (portada del portal: «Una noche
+  en Bogotá», Lauragabriela99, CC BY-SA 4.0), cada una bajo su licencia; detalle y créditos en
+  apps/web/public/img/CREDITOS.md, apps/web/public/img/portal/CREDITOS.md y
+  apps/api/src/db/seed/assets/CREDITOS.md.
+- Las dependencias de npm y de Python conservan sus licencias (ver package-lock.json y
+  apps/ai/uv.lock).

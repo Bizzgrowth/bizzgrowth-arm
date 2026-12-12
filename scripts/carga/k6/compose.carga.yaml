@@ -1,0 +1,117 @@
+# Stack de PRODUCCIÓN local y aislado para las pruebas de carga. Se suma a compose.yaml:
+#   scripts/carga/k6/stack.sh subir     (usa -p inmo-carga y el .env de .cache/carga-k6/)
+# Nunca contra un servidor: todo corre en esta máquina, con nombre de proyecto propio
+# (`inmo-carga`: redes, volúmenes y contenedores `inmo-carga-*`) y puertos que no chocan con el
+# stack de desarrollo (5185/5445/4100) ni con otros proyectos.
+#
+# Presupuesto de un servidor de referencia (4 vCPU, 15 GB): los límites de memoria son
+# los de compose.yaml (db 1 GB, api 512 MB, web 128 MB, ai 768 MB) y las 4 vCPU se reparten
+# db 1,5 + api 1,5 + web 0,5 + ai 0,5. En el servidor real no hay `cpus` (compiten con los
+# vecinos): aquí se fijan para que la medición sea repetible y equivalente a tener el VPS entero.
+#
+# Fuera de la prueba (perfil `apagado`): mapa, teselas y Photon (no intervienen en las rutas
+# medidas y pesan GB), media (no se suben archivos) y respaldos.
+services:
+  db:
+    # Puerto local SOLO para cargar los datos (generar.ts) y medir: la red `privada` es interna y
+    # no publica puertos, por eso la base se une además a `carga_datos` (sin otros servicios).
+    ports: ["127.0.0.1:${CARGA_DB_PORT:-15446}:5432"]
+    networks: [privada, carga_datos]
+    cpus: 1.5
+    # Los mismos ajustes que compose.yaml + pg_stat_statements para ver qué consultas pesan
+    # durante la carga (en producción está pendiente, ESCALA.md §5).
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=640MB
+      - -c
+      - work_mem=8MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - random_page_cost=1.1
+      - -c
+      - effective_io_concurrency=200
+      - -c
+      - jit=off
+      - -c
+      - wal_compression=lz4
+      - -c
+      - max_wal_size=2GB
+      - -c
+      - log_min_duration_statement=1000
+      - -c
+      - track_io_timing=on
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - pg_stat_statements.track=all
+  # API y migrador con la MISMA imagen construida para la medición (API_IMAGE_TAG): `local` es la
+  # de la última GATE y puede venir de otra rama. Antes/después: stack.sh imagen <commit> <tag>.
+  migrate:
+    image: arm-api:${API_IMAGE_TAG:-local}
+  api:
+    image: arm-api:${API_IMAGE_TAG:-local}
+    cpus: 1.5
+    environment:
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET}
+      APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY}
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN}
+      API_SERVICE_KEY: ${API_SERVICE_KEY}
+      PUBLIC_APP_URL: http://localhost:${WEB_PORT:-18190}
+      API_PUBLIC_URL: http://localhost:${WEB_PORT:-18190}/api
+      # Proveedor de WhatsApp simulado (evolution-simulado.mjs): registra los envíos y mide la
+      # latencia de cada respuesta del bot. Sin coste ni red externa.
+      EVOLUTION_API_URL: http://evolution-simulado:8080
+      # Agente simulado DETRÁS de un proxy que añade la latencia de un modelo real (ia-con-latencia.mjs).
+      AI_SERVICE_URL: http://ia-con-latencia:4200
+      EVOLUTION_API_KEY: ${EVOLUTION_API_KEY}
+      AUTH_REQUIRE_EMAIL_VERIFICATION: "false"
+      GEO_ENABLED: "false"
+  ai:
+    cpus: 0.5
+    environment:
+      AI_INTERNAL_TOKEN: ${AI_INTERNAL_TOKEN}
+      API_SERVICE_KEY: ${API_SERVICE_KEY}
+      # Agente simulado (respuestas deterministas, sin Gemini ni coste). Sí llama a la pasarela
+      # de la API (búsqueda de propiedades, escalaciones) como el agente real.
+      AI_FAKE_MODE: "true"
+  web:
+    cpus: 0.5
+    ports: !override ["127.0.0.1:${WEB_PORT:-18190}:8080"]
+  evolution-simulado:
+    image: node:24-alpine3.24
+    command: ["node", "/srv/evolution-simulado.mjs"]
+    # Rutas relativas al PRIMER archivo (infra/docker/compose.yaml).
+    volumes:
+      - ../../scripts/carga/k6/evolution-simulado.mjs:/srv/evolution-simulado.mjs:ro
+    networks: [frontend]
+    mem_limit: 128m
+    cpus: 0.25
+    restart: unless-stopped
+  ia-con-latencia:
+    image: node:24-alpine3.24
+    command: ["node", "/srv/ia-con-latencia.mjs"]
+    environment:
+      LATENCIA_IA_MS: ${LATENCIA_IA_MS:-2500}
+    volumes:
+      - ../../scripts/carga/k6/ia-con-latencia.mjs:/srv/ia-con-latencia.mjs:ro
+    networks: [privada]
+    mem_limit: 128m
+    cpus: 0.25
+    restart: unless-stopped
+  media:
+    profiles: [apagado]
+  respaldos:
+    profiles: [apagado]
+  mapa:
+    profiles: [apagado]
+  teselas:
+    profiles: [apagado]
+  photon:
+    profiles: [apagado]
+
+networks:
+  carga_datos: {}

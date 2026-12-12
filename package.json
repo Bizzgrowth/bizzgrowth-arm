@@ -1,0 +1,67 @@
+{
+  "name": "bizzgrowth-arm",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Bizzgrowth ARM: CRM inmobiliario de código abierto con portal público, panel de gestión y Empleado IA por WhatsApp",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Bizzgrowth/bizzgrowth-arm.git"
+  },
+  "homepage": "https://github.com/Bizzgrowth/bizzgrowth-arm#readme",
+  "bugs": {
+    "url": "https://github.com/Bizzgrowth/bizzgrowth-arm/issues"
+  },
+  "type": "module",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "docker compose -f infra/docker/compose.dev.yaml up --build",
+    "dev:down": "docker compose -f infra/docker/compose.dev.yaml down",
+    "format": "biome format --write .",
+    "ai:lint": "cd apps/ai && uv run ruff check . && uv run ruff format --check .",
+    "ai:test": "cd apps/ai && uv run pytest",
+    "ai:audit": "node scripts/pip-audit.mjs apps/ai",
+    "stt:lint": "cd apps/stt && uv run ruff check . && uv run ruff format --check .",
+    "stt:test": "cd apps/stt && uv run pytest",
+    "stt:audit": "node scripts/pip-audit.mjs apps/stt",
+    "gate:static": "node scripts/estructura.mjs && biome check . && npm run typecheck --workspaces --if-present && npm run ai:lint && npm run stt:lint",
+    "test:afectado": "node scripts/test-afectado.mjs",
+    "gate:test": "npm run test --workspaces --if-present && npm run ai:test && npm run stt:test",
+    "gate:audit": "node scripts/audit.mjs && npm run ai:audit && npm run stt:audit",
+    "gate:build": "docker compose -f infra/docker/compose.yaml build api media web ai stt respaldos",
+    "gate": "npm run gate:static && npm run gate:test && npm run gate:audit && npm run gate:build",
+    "gate:e2e": "npm run e2e",
+    "e2e": "npm run e2e --workspace @inmobiliaria/e2e --",
+    "e2e:stack:up": "npm run e2e:stack:up --workspace @inmobiliaria/e2e",
+    "e2e:stack:down": "npm run e2e:stack:down --workspace @inmobiliaria/e2e",
+    "db:generate": "npm run db:generate --workspace @inmobiliaria/api",
+    "db:migrate": "npm run db:migrate --workspace @inmobiliaria/api",
+    "db:seed": "npm run db:seed --workspace @inmobiliaria/api",
+    "plataforma:admin": "npm run -s plataforma:admin --workspace @inmobiliaria/api --",
+    "dev:refresh": "docker compose -f infra/docker/compose.dev.yaml run --rm deps && docker compose -f infra/docker/compose.dev.yaml run --rm migrate && docker compose -f infra/docker/compose.dev.yaml up -d --force-recreate --no-deps api media web ai",
+    "preview": "docker compose -f infra/docker/compose.dev.yaml --profile preview up -d --build web-preview",
+    "setup:env": "node scripts/setup-env.mjs",
+    "dev:demo-videos": "node scripts/demo-videos.mjs",
+    "dev:media-backfill": "docker compose -f infra/docker/compose.dev.yaml exec -w /app/apps/api media npm run -s media:backfill -- --wait",
+    "dev:seed": "docker compose -f infra/docker/compose.dev.yaml exec -w /app/apps/api api npm run -s db:seed"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.6",
+    "typescript": "^7.0.2"
+  },
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.28.2"
+    }
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "esbuild@0.25.12": true
+  }
+}

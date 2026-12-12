@@ -1,0 +1,71 @@
+id: nuevo-27-dos-clientes-mismo-cupo
+titulo: Dos clientes piden el mismo cupo a la vez (el segundo recibe alternativas)
+origen: pedido del usuario — "si están varios a la vez, podamos resolver esto bien"
+descripcion: >
+  El cliente ve libre el jueves 26 a las 10:00 y, mientras confirma sus datos, OTRO cliente toma
+  ese mismo cupo (la base impide dos citas en el mismo cupo). Al agendar, la API responde 409
+  SLOT_TAKEN con alternativas recalculadas: el asistente se disculpa en una frase, ofrece SOLO
+  esas alternativas (sin inventar horas ni decir que quedó agendada) y agenda la que elija.
+etiquetas: [citas, disponibilidad, concurrencia]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Camila, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    mostradas: [chapinero-610]
+    fotos_enviadas: [chapinero-610]
+turnos:
+  - cliente: Quiero ver el de Chapinero Alto el jueves en la mañana
+    guion:
+      - llamar:
+          - {
+              nombre: consultar_disponibilidad,
+              args: { property_id: "{id:chapinero-610}", desde: "2026-11-26" },
+            }
+      - texto: "¡Claro! El jueves 26 tengo libre a las 8:00 a. m., 12:30 p. m. o 5:00 p. m. ¿Cuál te sirve? Para agendar regálame tu nombre completo y cédula ☑️"
+    espera:
+      herramientas:
+        - { nombre: consultar_disponibilidad, exito: true, resultado: ["jueves 26 de noviembre"] }
+      sin_herramientas: [solicitar_cita]
+  - cliente: A las 8 am. Soy Camila Rojas, cédula 1020304050
+    antes:
+      - { tipo: ocupar_cupo, propiedad: chapinero-610, fecha: 2026-11-26T08:00:00-05:00 }
+    nota: Otro cliente tomó las 8:00 justo antes; la API responde SLOT_TAKEN con alternativas.
+    guion:
+      - llamar:
+          - nombre: solicitar_cita
+            args:
+              scheduled_at: "2026-11-26T08:00:00-05:00"
+              property_id: "{id:chapinero-610}"
+              notes: "Nombre: Camila Rojas, cédula 1020304050"
+      - texto: "Qué pena Camila, ese horario se acaba de ocupar 🙏 Tengo libre el jueves 26 a las 9:30 a. m. o a las 10:00 a. m. ¿Cuál prefieres?"
+    espera:
+      herramientas:
+        - {
+            nombre: solicitar_cita,
+            exito: false,
+            resultado: ["SLOT_TAKEN", "alternatives", "se acaba de ocupar"],
+          }
+      sin_acciones: [appointment_created]
+      texto_prohibido: ["qued[oó] agendad", "8:00 a\\. m\\. ✅"]
+      reglas:
+        - tipo: sin_jerga_tecnica
+  - cliente: Dale, a las 9:30
+    guion:
+      - llamar:
+          - nombre: solicitar_cita
+            args:
+              scheduled_at: "2026-11-26T09:30:00-05:00"
+              property_id: "{id:chapinero-610}"
+              notes: "Nombre: Camila Rojas, cédula 1020304050"
+      - texto: "¡Listo Camila! Tu visita al Apartamento Chapinero Alto quedó agendada para el jueves 26 a las 9:30 a. m. 📅 Queda en Chapinero, Bogotá; la dirección exacta te la confirma el asesor."
+    espera:
+      herramientas:
+        - { nombre: solicitar_cita, args: { scheduled_at: "2026-11-26T09:30" }, exito: true }
+      acciones: [appointment_created]
+      reglas:
+        - tipo: no_revela_direccion
+final:
+  citas_activas: 1
+  citas_creadas: 1

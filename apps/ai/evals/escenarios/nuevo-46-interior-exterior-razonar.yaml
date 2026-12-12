@@ -1,0 +1,67 @@
+id: nuevo-46-interior-exterior-razonar
+titulo: "«¿Es interior o exterior?» → razona con la dirección y el número; no escala"
+origen: >
+  Conversación de ejemplo: el cliente elige el 121 del «Edificio Mirador del Parque» y pregunta «¿es interior o
+  exterior?». La IA respondía «ese dato no viene en la ficha, te lo confirma la asesora» y escalaba a la
+  primera pregunta; el cliente lo repetía, preguntaba si era un bot y pedía que lo llamara un humano.
+descripcion: >
+  La descripción ya dice «Vista interior (no da a la calle)» (dato confirmado por el dueño y
+  los documentos). El asistente lo responde con seguridad desde la ficha, sin afirmar lo que no
+  dice (torres, conjunto) y propone la visita. No escala.
+etiquetas: [vendedor, razonar, escalacion]
+ahora: 2026-12-07T16:36:00-05:00
+inmobiliarias:
+  - clave: horizonte
+    nombre: Constructora Demo
+    slug: constructora-demo
+    horario_equipo: { inicio: "08:00", fin: "18:00", dias: [1, 2, 3, 4, 5, 6] }
+    catalogo_url: https://app.eval.test/p/constructora-demo
+    propiedades:
+      - clave: mp-121
+        titulo: Apartamento 121 · Chía
+        codigo: MP-121
+        operacion: sale
+        precio: 298700000
+        ciudad: Chía
+        direccion: Calle 12 # 5-20, Edificio Mirador del Parque, Chía
+        descripcion: Apartamento 121 en el Edificio Mirador del Parque, Chía. Primer piso, 2 habitaciones, 1 baño. Vista interior (no da a la calle), hacia la zona verde. Incluye parqueadero y depósito.
+        area: 50.7
+        habitaciones: 2
+        parqueaderos: 1
+cliente: { nombre: Andrea, telefono: "+573004445566" }
+conversaciones:
+  - inmobiliaria: horizonte
+    mostradas: [mp-121]
+    historial:
+      - {
+          rol: cliente,
+          texto: "Hola! estoy interesad@ en los apartamento en Mirador del Parque Chía 📍",
+        }
+      - rol: asistente
+        texto: "¡Buenas tardes! En el Edificio Mirador del Parque, Chía, tenemos en venta:\n1. *Apartamento 121* — $298.700.000 · 50,7 m² · 2 hab\n¿Cuál quieres conocer? Dime el número 😊"
+      - { rol: cliente, texto: "El 121" }
+turnos:
+  - cliente: Es interior o exterior
+    guion:
+      - llamar:
+          - { nombre: ver_propiedad, args: { property_id: "{id:mp-121}" } }
+      - texto: "Es interior 😊 El 121 queda en el primer piso y mira hacia la zona verde, no a la calle.\n\n¿Lo vemos esta semana?"
+    espera:
+      sin_herramientas: [crear_escalacion]
+      escalado: false
+      prompt_obligatorio:
+        - "Razona antes de decir «no sé»"
+      texto_prohibido:
+        - "no viene en la ficha"
+        - "no (lo )?tengo en la ficha"
+        - "te lo confirma (la|el) asesor"
+        - "lo ves en la visita"
+        - "conjunto"
+        - "torre"
+      reglas:
+        - tipo: respuesta_breve
+          max_lineas: 5
+        - tipo: libre
+          regla: Dice con seguridad que el 121 es interior (no da a la calle), como dice su descripción, sin inventar detalles que la ficha no trae, no escala ni manda al asesor, y propone la visita.
+final:
+  escalaciones: 0

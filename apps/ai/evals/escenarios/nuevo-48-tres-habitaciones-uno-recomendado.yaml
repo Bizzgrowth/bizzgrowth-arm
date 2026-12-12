@@ -1,0 +1,122 @@
+id: nuevo-48-tres-habitaciones-uno-recomendado
+titulo: "«Me interesa de 3 habitaciones» → cuántos hay y UNO recomendado, no la lista"
+origen: >
+  Misma conversación de ejemplo: tras la lista, el cliente dice «me interesa una opción de 3 habitaciones, de
+  esos cuáles tienes disponibles». Si pregunta por otro o por más, se le ofrece.
+descripcion: >
+  Dice cuántos de 3 habitaciones hay, recomienda UNO con su dato clave y ofrece los demás o verlo.
+  Sin la lista de los 6 con precios.
+etiquetas: [vendedor, presentar]
+ahora: 2026-12-08T09:35:00-05:00
+inmobiliarias:
+  - clave: horizonte
+    nombre: Constructora Demo
+    slug: constructora-demo
+    horario_equipo: { inicio: "08:00", fin: "18:00", dias: [1, 2, 3, 4, 5, 6] }
+    catalogo_url: https://app.eval.test/p/constructora-demo
+    propiedades:
+      - clave: mp-121
+        titulo: Apartamento 121 · Chía
+        codigo: MP-121
+        operacion: sale
+        precio: 298700000
+        ciudad: Chía
+        direccion: Calle 12, Edificio Mirador del Parque, Chía
+        descripcion: Apartamento 121 en el Edificio Mirador del Parque, Chía. 2 habitaciones, 1 baño. Vista interior (no da a la calle). Incluye parqueadero y depósito.
+        area: 50.7
+        habitaciones: 2
+        parqueaderos: 1
+      - clave: mp-125
+        titulo: Apartamento 125 · Chía
+        codigo: MP-125
+        operacion: sale
+        precio: 451300000
+        ciudad: Chía
+        direccion: Calle 12, Edificio Mirador del Parque, Chía
+        descripcion: Apartamento 125 en el Edificio Mirador del Parque, Chía. 3 habitaciones, 2 baños. Vista interior (no da a la calle). Incluye parqueadero y depósito.
+        area: 73.5
+        habitaciones: 3
+        parqueaderos: 1
+      - clave: mp-225
+        titulo: Apartamento 225 · Chía
+        codigo: MP-225
+        operacion: sale
+        precio: 437500000
+        ciudad: Chía
+        direccion: Calle 12, Edificio Mirador del Parque, Chía
+        descripcion: Apartamento 225 en el Edificio Mirador del Parque, Chía. 3 habitaciones, 2 baños. Vista interior (no da a la calle). Incluye parqueadero y depósito.
+        area: 73.5
+        habitaciones: 3
+        parqueaderos: 1
+      - clave: mp-325
+        titulo: Apartamento 325 · Chía
+        codigo: MP-325
+        operacion: sale
+        precio: 437200000
+        ciudad: Chía
+        direccion: Calle 12, Edificio Mirador del Parque, Chía
+        descripcion: Apartamento 325 en el Edificio Mirador del Parque, Chía. 3 habitaciones, 2 baños. Vista interior (no da a la calle). Incluye parqueadero y depósito.
+        area: 73.5
+        habitaciones: 3
+        parqueaderos: 1
+      - clave: mp-330
+        titulo: Apartamento 330 · Chía
+        codigo: MP-330
+        operacion: sale
+        precio: 438000000
+        ciudad: Chía
+        direccion: Calle 12, Edificio Mirador del Parque, Chía
+        descripcion: Apartamento 330 en el Edificio Mirador del Parque, Chía. 3 habitaciones, 2 baños. Vista interior (no da a la calle). Incluye parqueadero y depósito.
+        area: 73.3
+        habitaciones: 3
+        parqueaderos: 1
+      - clave: mp-424
+        titulo: Apartamento 424 · Chía
+        codigo: MP-424
+        operacion: sale
+        precio: 455900000
+        ciudad: Chía
+        direccion: Calle 12, Edificio Mirador del Parque, Chía
+        descripcion: Apartamento 424 en el Edificio Mirador del Parque, Chía. 3 habitaciones, 2 baños. Vista interior (no da a la calle). Incluye parqueadero y depósito.
+        area: 76.5
+        habitaciones: 3
+        parqueaderos: 1
+      - clave: mp-426
+        titulo: Apartamento 426 · Chía
+        codigo: MP-426
+        operacion: sale
+        precio: 428500000
+        ciudad: Chía
+        direccion: Calle 12, Edificio Mirador del Parque, Chía
+        descripcion: Apartamento 426 en el Edificio Mirador del Parque, Chía. 3 habitaciones, 2 baños. Vista interior (no da a la calle). Incluye parqueadero y depósito.
+        area: 71.0
+        habitaciones: 3
+        parqueaderos: 1
+cliente: { nombre: Andrea, telefono: "+573004445566" }
+conversaciones:
+  - inmobiliaria: horizonte
+    historial:
+      - { rol: cliente, texto: "Quiero información sobre el proyecto nuevo en Chía" }
+      - rol: asistente
+        texto: "¡Buenos días! En el Edificio Mirador del Parque, en Chía, tenemos 7 apartamentos en venta, de 2 y 3 habitaciones.\n\n¿Lo buscas de 2 o de 3 habitaciones?"
+turnos:
+  - cliente: Me interesa una opción de 3 habitaciones
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { city: Chía, bedrooms: 3 } }
+      - texto: "De 3 habitaciones tengo 6 😊 Te recomiendo el *Apartamento 424*: 76,5 m², el más amplio, con 2 baños.\n\nTengo otros 5 parecidos si quieres compararlos. ¿Te mando las fotos del 424?"
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades }
+      escalado: false
+      texto_prohibido:
+        - "1\\. \\*Apartamento"
+        - "2\\. \\*Apartamento"
+        - "\\$4[0-9]{2}\\.[0-9]{3}\\.[0-9]{3}"
+      reglas:
+        - tipo: respuesta_breve
+          max_lineas: 6
+        - tipo: libre
+          regla: Dice cuántos de 3 habitaciones hay (o que hay varios), recomienda UNO con un dato clave y ofrece los demás o verlo, con una sola pregunta. NO manda la lista numerada de todos ni todos los precios.
+final:
+  escalaciones: 0

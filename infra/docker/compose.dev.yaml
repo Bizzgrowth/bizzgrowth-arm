@@ -1,0 +1,520 @@
+# Stack de desarrollo: db + migrate (one-shot) + api (tsx watch) + media (ffmpeg/libvips, tsx watch)
+# + web (Vite HMR) + ai (uvicorn --reload) + mailpit.
+#   npm run dev        (o)   docker compose -f infra/docker/compose.dev.yaml up -d --build
+# Puertos solo en 127.0.0.1: web 5180, api 4100, ai 4200, db 5440, mailpit UI 8026 / SMTP 1026.
+# Redis sin puerto publicado: solo la red del stack.
+name: arm-dev
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: "10m", max-file: "3" }
+
+x-node-volumes: &node-volumes
+  - ../..:/app
+  - nm_root:/app/node_modules
+  - nm_api:/app/apps/api/node_modules
+  - nm_web:/app/apps/web/node_modules
+  - nm_contracts:/app/packages/contracts/node_modules
+
+x-node-service: &node-service
+  build:
+    context: .
+    dockerfile: Dockerfile.dev
+  image: arm-dev-node
+  working_dir: /app
+  logging: *logging
+  restart: unless-stopped
+
+services:
+  db:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports: ["127.0.0.1:5440:5432"]
+    volumes:
+      # PostgreSQL 18 usa /var/lib/postgresql (subcarpeta por versión mayor).
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    # 1 GB: con varias bases de prueba en paralelo, 512 MB provocaba reinicios por memoria.
+    mem_limit: 1g
+    shm_size: 256m
+    logging: *logging
+    restart: unless-stopped
+
+  # Instala dependencias en los volúmenes de node_modules (solo si cambia el lockfile).
+  deps:
+    <<: *node-service
+    volumes: *node-volumes
+    command:
+      - sh
+      - -c
+      - |
+        h=$$(sha256sum package-lock.json | cut -d' ' -f1)
+        if [ "$$(cat node_modules/.lock-hash 2>/dev/null)" != "$$h" ]; then
+          npm install --no-audit --no-fund && echo "$$h" > node_modules/.lock-hash
+        fi
+    restart: "no"
+    mem_limit: 1g
+
+  # One-shot: roles + extensiones (superusuario) y migraciones Drizzle (inmo_owner). Idempotente.
+  migrate:
+    <<: *node-service
+    depends_on:
+      db: { condition: service_healthy }
+      deps: { condition: service_completed_successfully }
+    environment:
+      DATABASE_URL: postgres://app_user:${APP_USER_PASSWORD}@db:5432/${POSTGRES_DB}
+      DATABASE_ADMIN_URL: postgres://app_admin:${APP_ADMIN_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Rol del servicio media. En desarrollo, sin APP_MEDIA_PASSWORD usa la de app_admin.
+      DATABASE_MEDIA_URL: postgres://app_media:${APP_MEDIA_PASSWORD:-${APP_ADMIN_PASSWORD}}@db:5432/${POSTGRES_DB}
+      DATABASE_OWNER_URL: postgres://inmo_owner:${INMO_OWNER_PASSWORD}@db:5432/${POSTGRES_DB}
+      DATABASE_SUPERUSER_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+    command: npm run db:migrate --workspace @inmobiliaria/api
+    volumes: *node-volumes
+    restart: "no"
+    mem_limit: 384m
+
+  api:
+    <<: *node-service
+    depends_on:
+      db: { condition: service_healthy }
+      deps: { condition: service_completed_successfully }
+      migrate: { condition: service_completed_successfully }
+    env_file: ../../apps/api/.env
+    environment:
+      NODE_ENV: development
+      # app_user (sin BYPASSRLS) para peticiones; app_admin solo para auth/sistema.
+      DATABASE_URL: postgres://app_user:${APP_USER_PASSWORD}@db:5432/${POSTGRES_DB}
+      DATABASE_ADMIN_URL: postgres://app_admin:${APP_ADMIN_PASSWORD}@db:5432/${POSTGRES_DB}
+      # Las credenciales de migración/superusuario no llegan al proceso de la API.
+      DATABASE_OWNER_URL: ""
+      DATABASE_SUPERUSER_URL: ""
+      AI_SERVICE_URL: http://ai:4200
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+      # Archivos subidos (driver local), servidos por GET /media/* de la API.
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_PATH: /data/storage
+      # Redis del stack (sin él, o caído, la API usa PostgreSQL/memoria como antes).
+      REDIS_URL: redis://:${REDIS_PASSWORD:-redis-dev-local}@redis:6379/0
+    command: npm run dev --workspace @inmobiliaria/api
+    ports: ["127.0.0.1:4100:4100"]
+    volumes:
+      - ../..:/app
+      - nm_root:/app/node_modules
+      - nm_api:/app/apps/api/node_modules
+      - nm_web:/app/apps/web/node_modules
+      - nm_contracts:/app/packages/contracts/node_modules
+      - storage:/data/storage
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4100/health >/dev/null"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
+    mem_limit: 512m
+
+  # Redis: igual que en producción (compose.yaml), sin puertos publicados. Las pruebas usan
+  # su propio contenedor temporal (apps/api/tests/support/redis.ts), nunca este.
+  redis:
+    image: redis:8.10.3-alpine3.23
+    user: "999:1000"
+    command:
+      - sh
+      - -c
+      - >-
+        exec redis-server --save "" --appendonly no
+        --maxmemory 64mb --maxmemory-policy volatile-ttl
+        --user default on ">$${REDIS_PASSWORD}" "~*" "+@all" "-@dangerous"
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:-redis-dev-local}
+    read_only: true
+    tmpfs:
+      - /data:size=16m,uid=999,gid=1000
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    healthcheck:
+      test: ["CMD-SHELL", 'REDISCLI_AUTH="$${REDIS_PASSWORD}" redis-cli ping | grep -q PONG']
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
+    logging: *logging
+    restart: unless-stopped
+
+  # Procesamiento de fotos y videos (ffmpeg + libvips; imagen propia, NO la de la API).
+  # Mismo código montado y mismos node_modules que la API; recarga con tsx watch.
+  media:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.media
+      target: dev
+    image: arm-media-dev
+    working_dir: /app
+    depends_on:
+      db: { condition: service_healthy }
+      deps: { condition: service_completed_successfully }
+      migrate: { condition: service_completed_successfully }
+      # La API crea las colas y concede las de multimedia a app_media (src/jobs/media-access.ts).
+      api: { condition: service_healthy }
+    # Lee el .env de la API por comodidad, pero su esquema (src/media-worker/env.ts) solo toma lo
+    # suyo: base con el rol app_media, almacenamiento y log.
+    env_file: ../../apps/api/.env
+    environment:
+      NODE_ENV: development
+      DATABASE_MEDIA_URL: postgres://app_media:${APP_MEDIA_PASSWORD:-${APP_ADMIN_PASSWORD}}@db:5432/${POSTGRES_DB}
+      DATABASE_URL: ""
+      DATABASE_ADMIN_URL: ""
+      DATABASE_OWNER_URL: ""
+      DATABASE_SUPERUSER_URL: ""
+      STORAGE_DRIVER: local
+      STORAGE_LOCAL_PATH: /data/storage
+      MEDIA_TMP_DIR: /data/storage/.tmp
+    command: npm run dev:media --workspace @inmobiliaria/api
+    volumes:
+      - ../..:/app
+      - nm_root:/app/node_modules
+      - nm_api:/app/apps/api/node_modules
+      - nm_web:/app/apps/web/node_modules
+      - nm_contracts:/app/packages/contracts/node_modules
+      - storage:/data/storage
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:4300/health >/dev/null"]
+      interval: 15s
+      timeout: 3s
+      retries: 6
+      start_period: 30s
+    mem_limit: 1536m
+    cpus: 2.0
+    logging: *logging
+    restart: unless-stopped
+
+  web:
+    <<: *node-service
+    depends_on:
+      deps: { condition: service_completed_successfully }
+    env_file: ../../apps/web/.env
+    environment:
+      VITE_API_PROXY_TARGET: http://api:4100
+      CHOKIDAR_USEPOLLING: "true"
+    command: npm run dev --workspace @inmobiliaria/web
+    ports: ["127.0.0.1:5180:5180"]
+    volumes: *node-volumes
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5180/ >/dev/null"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 15s
+    mem_limit: 768m
+
+  ai:
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.ai
+      target: dev
+    image: arm-ai-dev
+    env_file: ../../apps/ai/.env
+    environment:
+      API_INTERNAL_URL: http://api:4100
+      # transcripción propia (perfil `stt`); si no está levantada, sigue la cadena.
+      STT_URL: http://stt:4400
+    expose: ["4200"]
+    ports: ["127.0.0.1:4200:4200"]
+    volumes:
+      - ../../apps/ai/app:/app/app
+      - ../../apps/ai/agent:/app/agent
+      - ../../apps/ai/tools:/app/tools
+      - ../../apps/ai/multimodal:/app/multimodal
+      - ../../apps/ai/dashboard:/app/dashboard
+      - ../../apps/ai/images:/app/images
+      - ../../apps/ai/tests:/app/tests
+      - ../../apps/ai/pyproject.toml:/app/pyproject.toml:ro
+      - ../../apps/ai/uv.lock:/app/uv.lock:ro
+      - ai_venv:/opt/venv
+      - ai_uv_cache:/root/.cache/uv
+    # Sincroniza dependencias al arrancar: cambiar pyproject/uv.lock no exige rebuild manual.
+    command:
+      [
+        "sh",
+        "-c",
+        "uv sync --frozen && exec uvicorn app.main:app --host 0.0.0.0 --port 4200 --reload",
+      ]
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          'python -c "import urllib.request; urllib.request.urlopen(''http://127.0.0.1:4200/health'', timeout=2)"',
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+      start_period: 60s
+    mem_limit: 512m
+    logging: *logging
+    restart: unless-stopped
+
+  # transcripción propia (faster-whisper). Opcional en desarrollo porque el modelo ocupa
+  # 0,6–1,7 GB de RAM: `docker compose -f infra/docker/compose.dev.yaml --profile stt up -d stt`
+  # (la primera vez `stt-modelo` descarga el modelo al volumen). Sin él, la IA usa la cadena de
+  # proveedores de siempre (STT_URL apunta aquí y, si no responde, sigue). Mismo token que la IA.
+  stt:
+    profiles: ["stt"]
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.stt
+      target: runtime
+    image: arm-stt-dev
+    env_file: ../../apps/ai/.env
+    environment:
+      STT_MODEL: ${STT_MODEL:-small}
+      HF_HUB_OFFLINE: "1"
+    depends_on:
+      stt-modelo: { condition: service_completed_successfully }
+    expose: ["4400"]
+    volumes:
+      - ../../apps/stt/stt:/app/stt:ro
+      - stt_modelos:/models:ro
+    mem_limit: 2g
+    cpus: 2.0
+    logging: *logging
+    restart: unless-stopped
+
+  stt-modelo:
+    profiles: ["stt"]
+    image: arm-stt-dev
+    command: ["python", "-m", "stt.download"]
+    environment:
+      STT_MODEL: ${STT_MODEL:-small}
+      HF_HUB_DISABLE_TELEMETRY: "1"
+    volumes:
+      - stt_modelos:/models
+    logging: *logging
+    restart: "no"
+
+  # Vista previa con rendimiento de PRODUCCIÓN: la web compilada servida por Caddy (misma imagen que
+  # producción) contra la API y la base de desarrollo. Para juzgar la velocidad real de la interfaz.
+  #   npm run preview   →  http://localhost:5181
+  web-preview:
+    profiles: ["preview"]
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.web
+    image: arm-web:preview
+    environment:
+      API_UPSTREAM: api:4100
+    # Igual que producción: Caddy sirve directo la multimedia pública y las teselas del mapa propio
+    # (solo lectura; sin el perfil `mapa` construido, /tiles da 404).
+    volumes:
+      - storage:/data/media:ro
+      - mapa_teselas:/mapa/tiles:ro
+    ports: ["127.0.0.1:5181:8080"]
+    depends_on:
+      api: { condition: service_healthy }
+    mem_limit: 128m
+    logging: *logging
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8026:8025"
+      - "127.0.0.1:1026:1025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    mem_limit: 128m
+    logging: *logging
+    restart: unless-stopped
+
+  # --- Perfil opcional `mapa`: mapa propio de Colombia en local ---
+  # Ver docs/arquitectura/MAPA-PROPIO.md. Construcción de prueba con un recorte (Valle de Aburrá):
+  #   MAPA_BBOX=-75.72,6.05,-75.40,6.45 docker compose -f infra/docker/compose.dev.yaml --profile mapa up -d
+  # Vite (web) envía /tiles/* a `tiles`. Para que la API use el Photon local, en apps/api/.env:
+  #   GEO_PHOTON_URL=http://photon:2322  GEO_REVERSE_PROVIDER=photon  GEO_NEARBY_PROVIDER=photon
+  mapa:
+    profiles: ["mapa"]
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.mapa
+    image: arm-mapa-dev
+    command: ["programar"]
+    environment:
+      MAPA_BBOX: ${MAPA_BBOX:-}
+      MAPA_HILOS: "2"
+      MAPA_HEAP_TESELAS: 2g
+      MAPA_HEAP_PHOTON_IMPORTAR: 1g
+    volumes:
+      - mapa_src:/data/src
+      - mapa_teselas:/data/tiles
+      - mapa_photon:/data/photon
+    healthcheck:
+      test: ["CMD", "/usr/local/bin/mapa", "salud"]
+      interval: 5m
+      timeout: 10s
+      retries: 1
+    mem_limit: 3g
+    cpus: 2.0
+    logging: *logging
+    restart: unless-stopped
+
+  photon:
+    profiles: ["mapa"]
+    build:
+      context: ../..
+      dockerfile: infra/docker/Dockerfile.mapa
+    image: arm-mapa-dev
+    command: ["servir"]
+    environment:
+      MAPA_HEAP_PHOTON: 512m
+    volumes:
+      - mapa_photon:/data/photon
+    ports: ["127.0.0.1:2322:2322"]
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-m", "3", "http://127.0.0.1:2322/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 120s
+    mem_limit: 1536m
+    cpus: 1.0
+    logging: *logging
+    restart: unless-stopped
+
+  # Teselas tesela a tesela (igual que producción).
+  teselas:
+    profiles: ["mapa"]
+    image: protomaps/go-pmtiles:v1.31.2
+    command: ["serve", "/data", "--port=8080", "--cache-size=64"]
+    user: "65534:65534"
+    read_only: true
+    volumes:
+      - mapa_teselas:/data:ro
+    networks:
+      default:
+        aliases: [inmobiliaria-teselas]
+    mem_limit: 128m
+    cpus: 0.5
+    logging: *logging
+    restart: unless-stopped
+
+  # /tiles/* para Vite (proxy /tiles → aquí) con el MISMO Caddyfile de producción.
+  tiles:
+    profiles: ["mapa"]
+    image: caddy:2.11-alpine
+    environment:
+      API_UPSTREAM: api:4100
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - mapa_teselas:/mapa/tiles:ro
+    ports: ["127.0.0.1:5182:8080"]
+    mem_limit: 64m
+    logging: *logging
+    restart: unless-stopped
+
+  # buscador propio del copiloto (SearXNG), opcional: perfil `buscador` (sin puertos; la API le
+  # habla por la red del proyecto). En apps/api/.env: SEARXNG_URL=http://searxng:8080; luego
+  #   docker compose -f infra/docker/compose.dev.yaml --profile buscador up -d searxng api
+  # Misma imagen FIJADA y configuración que producción (compose.yaml).
+  searxng:
+    profiles: ["buscador"]
+    image: searxng/searxng:2026.11.26-b5605b8f2@sha256:462d8dbeadd7c7c304be08d47084f5caba70f47a9145a01fd25990a7944e61b7
+    user: "977:977"
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:-searxng-dev-local-no-usar-en-produccion}
+      SEARXNG_BASE_URL: http://searxng:8080/
+    volumes:
+      - ./searxng:/etc/searxng:ro
+    read_only: true
+    tmpfs:
+      - /var/cache/searxng:size=16m,uid=977,gid=977
+      - /tmp:size=16m,uid=977,gid=977
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    cpus: 0.5
+    logging: *logging
+    restart: unless-stopped
+
+  # --- Perfil opcional `evolution`: WhatsApp real por QR en local (NO arranca por defecto) ---
+  #   docker compose -f infra/docker/compose.dev.yaml --profile evolution up -d evolution
+  # API en http://127.0.0.1:8085 (manager: /manager). En apps/api/.env:
+  #   EVOLUTION_API_URL=http://evolution:8080  EVOLUTION_API_KEY=<EVOLUTION_AUTHENTICATION_API_KEY>
+  #   WHATSAPP_WEBHOOK_BASE_URL=http://api:4100
+  # Detener y borrar: docker compose -f infra/docker/compose.dev.yaml --profile evolution down
+  evolution:
+    image: evoapicloud/evolution-api:v2.3.8
+    profiles: ["evolution"]
+    depends_on:
+      evolution-db: { condition: service_healthy }
+    environment:
+      SERVER_TYPE: http
+      SERVER_PORT: "8080"
+      SERVER_URL: http://127.0.0.1:8085
+      AUTHENTICATION_API_KEY: ${EVOLUTION_AUTHENTICATION_API_KEY:-}
+      AUTHENTICATION_EXPOSE_IN_FETCH_INSTANCES: "false"
+      DATABASE_ENABLED: "true"
+      DATABASE_PROVIDER: postgresql
+      DATABASE_CONNECTION_URI: postgresql://evolution:${EVOLUTION_DB_PASSWORD:-}@evolution-db:5432/evolution
+      DATABASE_CONNECTION_CLIENT_NAME: evolution_local
+      DATABASE_SAVE_DATA_INSTANCE: "true"
+      DATABASE_SAVE_DATA_NEW_MESSAGE: "true"
+      # Sin Redis: caché local (suficiente para desarrollo).
+      CACHE_REDIS_ENABLED: "false"
+      CACHE_LOCAL_ENABLED: "true"
+      DEL_INSTANCE: "false"
+      CONFIG_SESSION_PHONE_CLIENT: BizzgrowthARM
+      CONFIG_SESSION_PHONE_NAME: Chrome
+      QRCODE_LIMIT: "30"
+      LOG_LEVEL: ERROR,WARN,INFO
+      TELEMETRY_ENABLED: "false"
+    ports: ["127.0.0.1:8085:8080"]
+    volumes:
+      - evolution_instances:/evolution/instances
+    mem_limit: 768m
+    logging: *logging
+    restart: unless-stopped
+
+  evolution-db:
+    image: postgres:18-alpine
+    profiles: ["evolution"]
+    environment:
+      POSTGRES_USER: evolution
+      POSTGRES_PASSWORD: ${EVOLUTION_DB_PASSWORD:-}
+      POSTGRES_DB: evolution
+    volumes:
+      - evolution_pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U evolution -d evolution"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    mem_limit: 256m
+    logging: *logging
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  storage:
+  ai_venv:
+  ai_uv_cache:
+  stt_modelos:
+  nm_root:
+  nm_api:
+  nm_web:
+  nm_contracts:
+  evolution_instances:
+  evolution_pgdata:
+  mapa_src:
+  mapa_teselas:
+  mapa_photon:

@@ -1,0 +1,137 @@
+# Inmobiliaria base de los casos de prueba.
+# Datos FICTICIOS. Los escenarios la usan con `base: ambientes-urbanos` y pueden agregar o
+# reemplazar propiedades por `clave` (o quitarlas con `sin_propiedades`).
+clave: au
+nombre: Ambientes Urbanos
+slug: ambientes-urbanos
+saludo: "¡Hola! Soy Urba, la asistente virtual de Ambientes Urbanos 🏙️"
+horario: lunes a viernes de 8:00 a 18:00 y sábados de 9:00 a 13:00
+# Estructurado (tenant_profile.working_hours): un solo rango por día, así que el sábado (9–13)
+# queda solo en el texto de arriba.
+horario_equipo: { inicio: "08:00", fin: "18:00", dias: [1, 2, 3, 4, 5] }
+instrucciones: |
+  Tono cercano y profesional, frases cortas. Atendemos venta y arriendo en el norte de Bogotá.
+  Política de colegas: no compartimos comisión con otras inmobiliarias ni con agentes externos; si lo preguntan, dilo con amabilidad y ofrece atender a su cliente directamente.
+  La ubicación exacta solo se comparte cuando el asesor confirma la visita.
+  Las asesoras del equipo son Juan Pablo y Laura.
+zona_horaria: America/Bogota
+moneda: COP
+propiedades:
+  - clave: sb-alta
+    titulo: Apartamento Santa Bárbara Alta
+    codigo: AU-101
+    operacion: sale
+    precio: 2800000000
+    admin: 1450000
+    zona: Santa Bárbara
+    direccion: "Calle 127 # 15-30"
+    ubicacion: approximate
+    habitaciones: 3
+    banos: 3
+    area: 180
+    destacada: true
+    propietario:
+      nombre: Pedro Riascos
+      telefono: "+573105550101"
+      correo: pedro.riascos@correo.test
+      requiere_aprobacion: true
+      franjas:
+        - { dia: 3, inicio: "14:00", fin: "17:00" }
+        - { dia: 6, inicio: "09:00", fin: "12:00" }
+    comision: 3
+    precio_minimo: 2650000000
+  - clave: chapinero-610
+    titulo: Apartamento Chapinero Alto
+    codigo: AU-102
+    operacion: sale
+    precio: 610000000
+    admin: 520000
+    zona: Chapinero
+    direccion: "Carrera 4 # 57-20"
+    ubicacion: approximate
+    habitaciones: 2
+    banos: 2
+    area: 85
+    propietario: { nombre: Marta Lucía Gómez, telefono: "+573125550102" }
+    precio_minimo: 585000000
+  - clave: prado-475
+    titulo: Apartamento Prado Veraniego
+    codigo: AU-103
+    operacion: sale
+    precio: 475000000
+    admin: 380000
+    zona: Prado Veraniego
+    direccion: "Calle 129 # 50-14"
+    habitaciones: 3
+    banos: 2
+    area: 78
+    propietario: { nombre: Hernán Ortiz, telefono: "+573155550103" }
+  - clave: chico-850
+    titulo: Apartamento Chicó Navarra
+    codigo: AU-104
+    operacion: sale
+    precio: 850000000
+    admin: 780000
+    zona: Chicó
+    direccion: "Calle 94 # 11-45"
+    ubicacion: exact
+    habitaciones: 3
+    banos: 3
+    area: 120
+    propietario: { nombre: Claudia Restrepo, telefono: "+573165550104" }
+  - clave: bibiana-1050
+    titulo: Apartamento exterior Santa Bibiana
+    codigo: AU-105
+    operacion: sale
+    precio: 1050000000
+    admin: 690000
+    zona: Santa Bibiana
+    direccion: "Calle 90 # 13-22"
+    habitaciones: 2
+    banos: 2
+    area: 100
+  - clave: cedritos-renta
+    titulo: Apartamento Cedritos en arriendo
+    codigo: AU-201
+    operacion: rent
+    canon: 4600000
+    admin: 450000
+    zona: Cedritos
+    direccion: "Calle 147 # 9-30"
+    habitaciones: 2
+    banos: 2
+    area: 72
+  - clave: colina-renta
+    titulo: Apartamento Colina Campestre en arriendo
+    codigo: AU-202
+    operacion: rent
+    canon: 5200000
+    zona: Colina Campestre
+    direccion: "Calle 138 # 58-40"
+    habitaciones: 3
+    banos: 2
+    area: 95
+  - clave: santa-paula-vendido
+    titulo: Apartamento Santa Paula
+    codigo: AU-106
+    operacion: sale
+    precio: 720000000
+    zona: Santa Paula
+    habitaciones: 2
+    estado: sold
+  - clave: usaquen-pendiente
+    titulo: Apartamento Usaquén Plaza
+    codigo: AU-107
+    operacion: sale
+    precio: 690000000
+    zona: Usaquén
+    habitaciones: 2
+    moderacion: pending
+  - clave: rosales-inactivo
+    titulo: Penthouse Rosales
+    codigo: AU-108
+    operacion: sale
+    precio: 3500000000
+    zona: Rosales
+    habitaciones: 4
+    estado: inactive

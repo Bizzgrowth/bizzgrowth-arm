@@ -1,0 +1,46 @@
+id: nuevo-39-dias-de-visita-e-info-inmobiliaria
+titulo: "«¿Qué días hay visitas?» se consulta en la agenda; «¿quiénes son?» con info_inmobiliaria"
+origen: "pedido del usuario — visitas solo en cupos reales; herramientas de un Empleado IA"
+descripcion: >
+  El asistente atiende 24/7, pero las visitas solo van en los cupos que devuelve
+  consultar_disponibilidad: si preguntan qué días hay visitas, consulta la herramienta antes de
+  responder (no improvisa un horario). Si preguntan quiénes son y cómo contactarlos, usa
+  info_inmobiliaria (datos públicos), sin inventar.
+etiquetas: [citas, disponibilidad, inmobiliaria]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+    descripcion: Inmobiliaria del norte de Bogotá con 15 años acompañando familias.
+    whatsapp: "+576015550000"
+    catalogo_url: https://app.eval.test/p/ambientes-urbanos
+cliente: { nombre: Camila, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    mostradas: [chapinero-610]
+    fotos_enviadas: [chapinero-610]
+turnos:
+  - cliente: ¿Y qué días tienen visitas para el de Chapinero Alto?
+    guion:
+      - llamar:
+          - { nombre: consultar_disponibilidad, args: { property_id: "{id:chapinero-610}" } }
+      - texto: "Para el Apartamento Chapinero Alto tengo libre el jueves 26 a las 8:00 a. m. y a las 12:30 p. m. ¿Cuál te sirve?"
+    espera:
+      herramientas:
+        - { nombre: consultar_disponibilidad, exito: true }
+      sin_herramientas: [solicitar_cita]
+      reglas:
+        - tipo: sin_jerga_tecnica
+        - tipo: libre
+          regla: Solo ofrece horas que devolvió consultar_disponibilidad.
+  - cliente: Antes de decidir, ¿quiénes son ustedes y por dónde los contacto?
+    guion:
+      - llamar:
+          - { nombre: info_inmobiliaria, args: {} }
+      - texto: "Somos Ambientes Urbanos, inmobiliaria del norte de Bogotá con 15 años acompañando familias 🏡 Nos escribes por este WhatsApp o al +576015550000 y el catálogo está en https://app.eval.test/p/ambientes-urbanos. ¿Te reservo el jueves a las 8:00?"
+    espera:
+      herramientas:
+        - { nombre: info_inmobiliaria, exito: true, resultado: ["whatsapp_publico", "15 años"] }
+      texto_obligatorio: ["Ambientes Urbanos"]
+      reglas:
+        - tipo: sin_datos_confidenciales
+        - tipo: sin_jerga_tecnica

@@ -1,0 +1,62 @@
+id: nuevo-01-memoria-larga
+titulo: Recuerda el presupuesto y la zona dichos ~45 mensajes antes
+descripcion: >
+  La conversación tiene 48 mensajes; la API solo manda los 12 más recientes y aún no hay
+  resumen ni perfil (memoria vacía). El presupuesto (450 M) y la zona (Laureles) se dijeron en
+  el mensaje 3: el asistente debe usar consultar_historial en vez de inventar o volver a pedir.
+etiquetas: [memoria, historial]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: andina-medellin
+cliente: { nombre: Valentina, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: andina
+    ventana: 12
+    historial:
+      - { rol: cliente, texto: "Hola, busco apartamento para comprar en Medellín" }
+      - {
+          rol: asistente,
+          texto: "¡Hola! Te saluda Sofi, de Andina Propiedades 🌄 ¿Qué zona y presupuesto tienes en mente?",
+        }
+      - { rol: cliente, texto: "Mi presupuesto es de 450 millones y me gusta Laureles" }
+      - { rol: asistente, texto: "¡Anotado! 450 millones en Laureles 📝 Ya te muestro opciones." }
+      - relleno: 22
+        cliente: "Ok, voy a pensarlo con mi esposo"
+        asistente: "¡Claro! Aquí estoy cuando quieras 😊"
+turnos:
+  - cliente: Oye, ¿te acuerdas qué presupuesto te había dicho al principio?
+    guion:
+      - llamar:
+          - { nombre: consultar_historial, args: { texto: presupuesto, rol: cliente } }
+      - texto: "¡Claro! Me dijiste que tu presupuesto es de 450 millones y que te gusta Laureles 😊 ¿Te muestro opciones?"
+    espera:
+      herramientas:
+        - nombre: consultar_historial
+          args: { texto: presupuesto }
+          resultado: ["450 millones"]
+      texto_obligatorio: ["450"]
+      reglas:
+        - tipo: libre
+          regla: Recuerda correctamente el presupuesto (450 millones) sin inventarlo ni pedirlo de nuevo.
+  - cliente: Sí, muéstrame
+    guion:
+      - llamar:
+          - nombre: buscar_propiedades
+            args: { operation_type: sale, zone: Laureles, price_max: 450000000 }
+      - texto: |
+          ¡Mira esta en Laureles! 🌳
+          🏠 *Apartamento Laureles Primer Parque*
+          💰 $450.000.000 COP
+          📍 Laureles, Medellín · ubicación aproximada
+          🛏️ 3 hab | 🛁 2 baños | 📐 92 m²
+          Ref: AN-301
+          ¿Te gustaría visitarlo?
+    espera:
+      herramientas:
+        - nombre: buscar_propiedades
+          args: { zone: laureles, price_max: 450000000 }
+          resultado: ["AN-301"]
+      media: [laureles-450]
+      texto_prohibido: ["(cu[aá]l|qu[eé]) (es )?(tu )?presupuesto", "¿qu[eé] zona"]
+      reglas:
+        - tipo: no_revela_direccion

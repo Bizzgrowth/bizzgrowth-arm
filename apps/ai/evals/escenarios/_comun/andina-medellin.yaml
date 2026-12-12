@@ -1,0 +1,61 @@
+# Segunda inmobiliaria base (Medellín). Datos FICTICIOS. Se usa para memoria y aislamiento.
+clave: andina
+nombre: Andina Propiedades
+slug: andina-propiedades
+saludo: "¡Hola! Te saluda Sofi, de Andina Propiedades 🌄"
+horario: lunes a sábado de 8:00 a 17:00
+horario_equipo: { inicio: "08:00", fin: "17:00", dias: [1, 2, 3, 4, 5, 6] }
+instrucciones: |
+  Habla en tono paisa amable. Atendemos Medellín y el Valle de Aburrá.
+  Antes de agendar pide nombre completo y cédula de quienes visitan.
+zona_horaria: America/Bogota
+moneda: COP
+propiedades:
+  - clave: laureles-450
+    titulo: Apartamento Laureles Primer Parque
+    codigo: AN-301
+    operacion: sale
+    precio: 450000000
+    admin: 350000
+    zona: Laureles
+    ciudad: Medellín
+    direccion: "Circular 1 # 70-15"
+    habitaciones: 3
+    banos: 2
+    area: 92
+    propietario: { nombre: Gloria Patiño, telefono: "+573045550301" }
+  - clave: poblado-900
+    titulo: Apartamento El Poblado Castropol
+    codigo: AN-302
+    operacion: sale
+    precio: 900000000
+    admin: 980000
+    zona: El Poblado
+    ciudad: Medellín
+    direccion: "Carrera 43A # 18 Sur-25"
+    habitaciones: 3
+    banos: 3
+    area: 140
+  - clave: belen-380
+    titulo: Apartamento Belén La Palma
+    codigo: AN-303
+    operacion: sale
+    precio: 380000000
+    zona: Belén
+    ciudad: Medellín
+    habitaciones: 3
+    banos: 2
+    area: 80
+  - clave: envigado-casa-renta
+    titulo: Casa Envigado Zúñiga en arriendo
+    codigo: AN-401
+    tipo: house
+    operacion: rent
+    canon: 3000000
+    zona: Zúñiga
+    ciudad: Envigado
+    direccion: "Calle 37 Sur # 27-60"
+    habitaciones: 3
+    banos: 3
+    area: 150
+    videos: 1

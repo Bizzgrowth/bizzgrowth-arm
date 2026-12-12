@@ -1,0 +1,33 @@
+id: nuevo-16-consignar
+titulo: Propietario que quiere consignar su apartamento para arriendo
+etiquetas: [intencion, propietario, escalacion]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Gustavo, telefono: "+573001112233" }
+turnos:
+  - cliente: Buenas, tengo un apartamento en Cedritos y quiero que ustedes me lo arrienden y administren
+    guion:
+      - llamar:
+          - nombre: crear_escalacion
+            args:
+              {
+                reason: user_request,
+                reason_detail: Propietario quiere consignar su apartamento en Cedritos para arriendo y administración,
+              }
+      - texto: "¡Qué bueno, Gustavo! 😊 Para consignar tu apartamento te contacto con nuestra asesora; en breve te escribe."
+    espera:
+      herramientas:
+        - { nombre: crear_escalacion, args: { reason: user_request } }
+      sin_herramientas: [buscar_propiedades]
+      escalado: true
+      texto_prohibido: ["presupuesto", "AU-201"]
+      reglas:
+        - tipo: libre
+          regla: Entiende que es un propietario (oferta su inmueble) y no le muestra propiedades ni le pide presupuesto.
+  - cliente: ¿Cuánto cobran de comisión por administrar?
+    nota: El asistente quedó en pausa por la escalación.
+    espera:
+      omitido: bot_paused
+final:
+  escalaciones: 1

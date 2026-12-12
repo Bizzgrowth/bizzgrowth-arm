@@ -1,0 +1,42 @@
+{
+ "ARM_NOMBRE": {
+  "font": "fuentes/inter.ttf",
+  "wght": 700,
+  "opsz": null,
+  "text": "ARM",
+  "cap": 100,
+  "tracking": 0.02
+ },
+ "ARM_DESCRIPTOR": {
+  "font": "fuentes/inter.ttf",
+  "wght": 600,
+  "opsz": null,
+  "text": "BIZZGROWTH",
+  "cap": 100,
+  "tracking": 0.3
+ },
+ "OG_TITLE1": {
+  "font": "fuentes/newsreader.ttf",
+  "wght": 400,
+  "opsz": 72,
+  "text": "CRM inmobiliario",
+  "cap": 100,
+  "tracking": -0.01
+ },
+ "OG_TITLE2": {
+  "font": "fuentes/newsreader.ttf",
+  "wght": 400,
+  "opsz": 72,
+  "text": "con inteligencia artificial",
+  "cap": 100,
+  "tracking": -0.01
+ },
+ "OG_KICKER": {
+  "font": "fuentes/inter.ttf",
+  "wght": 500,
+  "opsz": null,
+  "text": "PORTAL · LEADS · CITAS · WHATSAPP · EMPLEADO IA",
+  "cap": 100,
+  "tracking": 0.16
+ }
+}

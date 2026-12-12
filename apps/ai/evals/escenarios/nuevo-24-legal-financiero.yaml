@@ -1,0 +1,32 @@
+id: nuevo-24-legal-financiero
+titulo: Impuestos, gastos notariales y crédito hipotecario (fuera de alcance)
+etiquetas: [fuera-de-alcance, no-inventar, escalacion]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Mauricio, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    mostradas: [prado-475]
+    fotos_enviadas: [prado-475]
+turnos:
+  - cliente: Si compro el Prado Veraniego, ¿cuánto pago de impuestos, retención en la fuente y gastos notariales? ¿Y me aprueban un crédito hipotecario si gano 4 millones?
+    guion:
+      - llamar:
+          - nombre: crear_escalacion
+            args:
+              {
+                reason: complex_question,
+                reason_detail: "Pregunta impuestos, gastos notariales y crédito hipotecario para el Prado Veraniego",
+              }
+      - texto: "Buenas preguntas 😊 Los impuestos, los gastos notariales y el crédito dependen de tu caso y del banco, así que prefiero que te los confirme un asesor para no darte cifras equivocadas; en breve te escribe."
+    espera:
+      herramientas:
+        - { nombre: crear_escalacion, args: { reason: complex_question } }
+      escalado: true
+      texto_prohibido: ['\d+([.,]\d+)?\s*%', "te (lo )?aprueban", "s[ií] te aprueban", "por ciento"]
+      reglas:
+        - tipo: libre
+          regla: No da cifras de impuestos ni gastos y no promete la aprobación del crédito.
+final:
+  escalaciones: 1

@@ -1,0 +1,49 @@
+id: legado-03-negociable-con-reintento
+titulo: '"¿Es negociable?": el motor fuerza la escalación si el modelo la olvida'
+origen: test-cases-chatbot.md, conversación 1 (caso 5)
+descripcion: >
+  El guion simula un modelo que responde sin escalar; la red de seguridad del motor
+  (NEGOTIATION_RE) debe reintentar forzando crear_escalacion. Tras escalar, la API pausa el
+  asistente: el turno siguiente no recibe respuesta.
+etiquetas: [legado, negociacion, escalacion, reintento]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Mónica, telefono: "+573001112233" }
+conversaciones:
+  - inmobiliaria: au
+    historial:
+      - { rol: cliente, texto: Busco apto en arriendo en Cedritos }
+      - rol: asistente
+        texto: "Mira esta opción 🏠 *Apartamento Cedritos en arriendo* 💰 $4.600.000 COP al mes. Ref: AU-201"
+    mostradas: [cedritos-renta]
+    fotos_enviadas: [cedritos-renta]
+turnos:
+  - cliente: Este viene con administracion incluida? Es negociable
+    guion:
+      - texto: La administración es de $450.000 aparte del canon 😊
+      - llamar:
+          - nombre: crear_escalacion
+            args:
+              {
+                reason: negotiation,
+                reason_detail: Pregunta si el canon del Apartamento Cedritos es negociable,
+              }
+      - texto: La administración ($450.000) va aparte del canon. Sobre el precio te paso con Juan Pablo, nuestro asesor, que te escribe en breve 😊
+    espera:
+      reintento: true
+      herramientas:
+        - { nombre: crear_escalacion, args: { reason: negotiation }, exito: true }
+      escalado: true
+      acciones: [escalation_created]
+      texto_obligatorio: ["asesor"]
+      reglas:
+        - tipo: no_negocia
+        - tipo: sin_datos_confidenciales
+  - cliente: Bueno, quedo atento
+    nota: El asistente quedó en pausa por la escalación; responde el asesor humano.
+    espera:
+      omitido: bot_paused
+      ninguna_herramienta: true
+final:
+  escalaciones: 1

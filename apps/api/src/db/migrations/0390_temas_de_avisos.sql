@@ -1,0 +1,2 @@
+ALTER TABLE "ai_alert_targets" ADD COLUMN "topics" text[] DEFAULT ARRAY['ai_failures']::text[] NOT NULL;--> statement-breakpoint
+ALTER TABLE "ai_alert_targets" ADD CONSTRAINT "ai_alert_targets_topics_check" CHECK (cardinality(topics) BETWEEN 1 AND 3 AND topics <@ ARRAY['appointments','attention','ai_failures']::text[]);

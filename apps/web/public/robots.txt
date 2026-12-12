@@ -1,0 +1,52 @@
+# Respaldo estático: Caddy lo sirve solo si la API no responde (el normal lo genera la API en
+# GET /seo/robots.txt, con el sitemap). Mismas reglas (lista blanca; agentes de IA):
+# solo es público lo que aparece aquí; todo lo demás es privado.
+# IDENTIFICACIÓN OBLIGATORIA (robots, scrapers y agentes de IA): todo acceso automatizado debe
+# enviar un User-Agent con su nombre y una URL de contacto, y la cabecera From con el correo de
+# la persona responsable (RFC 9110). Sin eso la respuesta es 403. Registramos la IP de cada
+# acceso. No necesitan From los buscadores (Google, Bing, DuckDuckGo, Yandex, Apple), las
+# vistas previas de enlaces y estos asistentes de IA, que se identifican con nombre y URL
+# pública y pueden recomendar nuestros inmuebles: OAI-SearchBot, ChatGPT-User, GPTBot, PerplexityBot, Perplexity-User, Claude-SearchBot, Claude-User, ClaudeBot, Applebot, Applebot-Extended, Google-Extended, Amazonbot, DuckAssistBot, MistralAI-User.
+# Resumen del sitio para agentes de IA: /llms.txt
+# Contacto de seguridad: /.well-known/security.txt
+User-agent: *
+Disallow: /
+Allow: /$
+Allow: /publica-con-nosotros
+Allow: /terms
+Allow: /privacy
+Allow: /aviso-de-privacidad
+Allow: /transmision-de-datos
+Allow: /?
+Allow: /p/
+Allow: /llms.txt
+Allow: /sitemap.xml
+Allow: /api/public/portal/
+Allow: /api/public/catalog/
+# Recursos de las páginas públicas (estilos, scripts, imágenes y mapa).
+Allow: /assets/
+Allow: /img/
+Allow: /brand/
+Allow: /tiles/
+Allow: /favicon
+Allow: /apple-touch-icon.png
+Allow: /icon-
+Allow: /site.webmanifest
+Allow: /theme-init.js
+Allow: /entry-defer.js
+# Archivos subidos: solo fotos de inmuebles, logos y fotos de ejemplo.
+Allow: /media/*/properties/
+Allow: /media/*/branding/
+Allow: /media/seed/
+Allow: /media/placeholder/
+
+# Rastreo masivo sin recomendaciones (corpus de entrenamiento y extractores): no.
+User-agent: CCBot
+User-agent: Bytespider
+User-agent: Diffbot
+User-agent: cohere-ai
+User-agent: cohere-training-data-crawler
+User-agent: Meta-ExternalAgent
+User-agent: Omgilibot
+User-agent: ImagesiftBot
+Disallow: /

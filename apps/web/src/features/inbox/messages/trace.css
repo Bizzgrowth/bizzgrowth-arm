@@ -1,0 +1,59 @@
+/*
+ * Bandeja: selección múltiple y pulsación larga. CSS propio del chunk de la Bandeja (se
+ * descarga con la conversación, no en el arranque del panel: el CSS inicial tiene presupuesto).
+ * Solo tokens del tema (claro y oscuro salen solos).
+ */
+
+/* Táctil: la pulsación larga abre NUESTRO menú (Radix), no la lupa ni el menú de copiar del
+   sistema; copiar está en el menú. Con mouse la selección de texto sigue igual. */
+@media (pointer: coarse) {
+  .msg-press {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}
+
+/* Selección múltiple: fila resaltada (como WhatsApp) y casilla a la izquierda. */
+[data-selected] {
+  background: color-mix(in oklab, var(--primary) 10%, transparent);
+  border-radius: 0.75rem;
+}
+[data-message-id]:has(> .msg-check) {
+  padding-left: 2.25rem;
+}
+.msg-check {
+  appearance: none;
+  margin: 0;
+  position: absolute;
+  top: 50%;
+  left: 0.25rem;
+  width: 1.25rem;
+  height: 1.25rem;
+  translate: 0 -50%;
+  border: 2px solid var(--muted-foreground);
+  border-radius: 9999px;
+  background: var(--card);
+  cursor: pointer;
+  transition:
+    background-color 150ms,
+    border-color 150ms;
+}
+.msg-check:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+/* La marca toma el color de texto sobre primario (claro y oscuro). */
+.msg-check:checked::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--primary-foreground);
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / 0.75rem no-repeat;
+}
+.msg-check:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}

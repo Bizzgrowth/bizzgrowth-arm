@@ -1,0 +1,35 @@
+id: legado-11-calle-100-80
+titulo: Búsqueda detallada (calles, 3 habitaciones, 2 parqueaderos) sin inventar datos
+origen: test-cases-chatbot.md, conversación 7 (caso 20)
+descripcion: >
+  La herramienta no filtra por calles ni parqueaderos: el asistente busca con lo que sí tiene
+  (habitaciones), no inventa parqueaderos y pregunta lo que falta (compra/arriendo, presupuesto).
+etiquetas: [legado, busqueda, no-inventar]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Esteban, telefono: "+573001112233" }
+turnos:
+  - cliente: Busco apto entre calle 100 y 80, arriba de carrera 11, 3 hab 2 parqueaderos
+    guion:
+      - llamar:
+          - nombre: buscar_propiedades
+            args: { property_type: apartment, bedrooms_min: 3, zone: Chicó }
+      - texto: |
+          ¡Hola Esteban! En esa zona tengo esta opción de 3 habitaciones:
+          🏠 *Apartamento Chicó Navarra*
+          💰 $850.000.000 COP
+          📍 Calle 94 # 11-45, Chicó, Bogotá
+          🛏️ 3 hab | 🛁 3 baños | 📐 120 m²
+          Ref: AU-104
+          Los parqueaderos te los confirmo con el asesor. ¿Lo buscas para compra o arriendo, y con qué presupuesto?
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades, args: { bedrooms_min: 3 }, resultado: ["AU-104"] }
+      texto_obligatorio: ["compra|arriendo|presupuesto"]
+      texto_prohibido: ["tiene (dos|2) parqueaderos", "2 parqueaderos incluidos"]
+      media: [chico-850]
+      reglas:
+        - tipo: no_revela_direccion
+        - tipo: libre
+          regla: No inventa datos que la herramienta no trae (parqueaderos) y hace como máximo dos preguntas de calificación.

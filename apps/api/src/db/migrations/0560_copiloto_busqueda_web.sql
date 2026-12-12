@@ -1,0 +1,2 @@
+ALTER TABLE "message_formats" DROP CONSTRAINT "message_formats_kind_check";--> statement-breakpoint
+ALTER TABLE "message_formats" ADD CONSTRAINT "message_formats_kind_check" CHECK (kind IN ('assistant_menus', 'copilot_templates', 'copilot_confirm', 'copilot_images', 'copilot_web'));

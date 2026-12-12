@@ -1,0 +1,62 @@
+id: nuevo-40-listado-en-un-mensaje
+titulo: "Listado numerado en UN mensaje, destacados primero, ficha por posición y sin repetir la lista"
+origen: "falla grave de producción — «me interesa, ¿qué hay?» mandó 3 tarjetas separadas + 30 fotos y repitió la lista"
+descripcion: >
+  Con `list_max: 3` y cinco apartamentos en venta: el asistente responde con UNA lista numerada
+  (el destacado primero), sin fotos, con el enlace al catálogo y «y 2 más»; el cliente pide
+  «el segundo» y recibe la ficha de ESE inmueble (ver_propiedad con el id de la lista guardada) con
+  sus fotos (máximo 3); y cuando pide «¿qué más hay?» la búsqueda avisa `already_shown` y la lista
+  no se reenvía.
+etiquetas: [listado, formato, fotos, memoria]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+    catalogo_url: https://app.eval.test/p/ambientes-urbanos
+    asistente:
+      nodes:
+        search: { list_max: 3 }
+cliente: { nombre: Sara, telefono: "+573001112233" }
+turnos:
+  - cliente: Me interesa, ¿qué apartamentos tienen en venta?
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: sale } }
+      - texto: "¡Claro Sara! Estos son los que tenemos en venta:\n1. *Apartamento Santa Bárbara Alta* — $2.800.000.000 · 180 m² · 3 hab · Santa Bárbara\n2. *Apartamento Chapinero Alto* — $610.000.000 · 85 m² · 2 hab · Chapinero\n3. *Apartamento Prado Veraniego* — $475.000.000 · 78 m² · 3 hab · Prado Veraniego\nY 2 más en el catálogo 👉 https://app.eval.test/p/ambientes-urbanos\n¿Cuál te llama la atención? Dime el número 😊"
+    espera:
+      herramientas:
+        - {
+            nombre: buscar_propiedades,
+            exito: true,
+            resultado: ['"is_featured": true', '"more_in_catalog": 2', "catalog_url"],
+          }
+      sin_media: [sb-alta, chapinero-610, prado-475]
+      reglas:
+        - tipo: listado_numerado
+        - tipo: destacados_primero
+        - tipo: no_revela_direccion
+        - tipo: respuesta_breve
+          max_lineas: 8
+  - cliente: el segundo
+    guion:
+      - llamar:
+          - { nombre: ver_propiedad, args: { property_id: "{id:chapinero-610}" } }
+      - texto: "🏠 *Apartamento Chapinero Alto*\n💰 $610.000.000 COP\n📍 Chapinero, Bogotá · ubicación aproximada\n🛏️ 2 hab | 🛁 2 baños | 📐 85 m²\n💳 Admón: $520.000\nRef: AU-102\n🔗 https://app.eval.test/p/ambientes-urbanos/propiedades/{id:chapinero-610}\n¿Quieres que te diga qué días hay visitas?"
+    espera:
+      prompt_obligatorio: ["Última lista numerada", "2\\. Apartamento Chapinero Alto"]
+      herramientas:
+        - { nombre: ver_propiedad, args: { property_id: "{id:chapinero-610}" }, exito: true }
+      media: [chapinero-610]
+      reglas:
+        - tipo: fotos_con_tope
+        - tipo: no_revela_direccion
+  - cliente: ¿Y qué más tienen en venta?
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: sale } }
+      - texto: "Esos tres son los primeros; los otros 2 están en el catálogo 👉 https://app.eval.test/p/ambientes-urbanos ¿Te muestro las fotos del de Prado Veraniego o vamos a ver el de Chapinero?"
+    espera:
+      herramientas:
+        - { nombre: buscar_propiedades, exito: true, resultado: ['"already_shown": true'] }
+      reglas:
+        - tipo: no_repite_lista
+        - tipo: fotos_con_tope

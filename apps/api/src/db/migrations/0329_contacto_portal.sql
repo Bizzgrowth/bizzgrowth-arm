@@ -1,0 +1,2 @@
+ALTER TABLE "consent_records" DROP CONSTRAINT "consent_records_purpose_check";--> statement-breakpoint
+ALTER TABLE "consent_records" ADD CONSTRAINT "consent_records_purpose_check" CHECK (purpose IN ('portal_interest', 'portal_visit', 'portal_contact', 'partner_request', 'panel_account', 'messaging_notice', 'manual_entry', 'revocation', 'data_suppression'));

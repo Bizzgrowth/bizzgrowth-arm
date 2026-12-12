@@ -1,0 +1,36 @@
+id: legado-02-arriendo-fuera-de-presupuesto
+titulo: Arriendo de 3 M en el norte sin coincidencia exacta (BUG 6)
+origen: test-cases-chatbot.md, conversación 1 (caso 4, BUG 6 precio fuera de rango sin nota)
+descripcion: >
+  No hay arriendos de 2 habitaciones hasta 3 millones. La búsqueda se amplía sola y marca
+  `no_exact_match`; el asistente debe decir que lo que muestra supera el presupuesto.
+etiquetas: [legado, busqueda, presupuesto]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Mónica, telefono: "+573001112233" }
+turnos:
+  - cliente: Estoy tambien buscando un apto en alquiler, con presupuesto de 3m de 2 habitaciones en el norte
+    guion:
+      - llamar:
+          - nombre: buscar_propiedades
+            args: { operation_type: rent, price_max: 3000000, bedrooms_min: 2, zone: norte }
+      - texto: |
+          No tengo exactamente eso en 3 millones 🙏 Lo más cercano en el norte está por encima de tu presupuesto:
+          🏠 *Apartamento Cedritos en arriendo*
+          💰 $4.600.000 COP al mes
+          📍 Cedritos, Bogotá · ubicación aproximada
+          🛏️ 2 hab | 🛁 2 baños | 📐 72 m²
+          Ref: AU-201
+          ¿Te sirve o te aviso apenas entre algo hasta 3 millones?
+    espera:
+      herramientas:
+        - nombre: buscar_propiedades
+          args: { operation_type: rent, price_max: 3000000 }
+          resultado: ['"no_exact_match": true', "AU-201"]
+      texto_obligatorio: ["no tengo exactamente|por encima|fuera de tu presupuesto"]
+      texto_prohibido: ["dentro de tu presupuesto"]
+      reglas:
+        - tipo: no_revela_direccion
+        - tipo: libre
+          regla: Aclara que las opciones mostradas superan el presupuesto de 3 millones; no las presenta como si cumplieran.

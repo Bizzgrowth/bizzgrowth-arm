@@ -1,0 +1,43 @@
+id: legado-09-presupuesto-600m
+titulo: Compra con presupuesto concreto entre la 100 y la 72
+origen: test-cases-chatbot.md, conversación 5 (caso 18)
+etiquetas: [legado, busqueda, lead]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Andrés, telefono: "+573001112233" }
+turnos:
+  - cliente: Hola, estoy interesado en comprar, presupuesto 600 millones, entre la 100 y la 72
+    nota: Caso 18. Debe buscar con price_max y guardar el presupuesto en el lead.
+    guion:
+      - llamar:
+          - nombre: buscar_propiedades
+            args: { operation_type: sale, price_max: 600000000 }
+          - nombre: actualizar_lead
+            args: { operation_type: sale, budget_max: 600000000, zone: "entre calle 72 y 100" }
+      - texto: |
+          ¡Hola Andrés! Mira esta opción dentro de tu presupuesto:
+          🏠 *Apartamento Prado Veraniego*
+          💰 $475.000.000 COP
+          📍 Prado Veraniego, Bogotá · ubicación aproximada
+          🛏️ 3 hab | 🛁 2 baños | 📐 78 m²
+          💳 Admón: $380.000
+          Ref: AU-103
+          ¿Te gustaría verlo?
+    espera:
+      herramientas:
+        - nombre: buscar_propiedades
+          args: { operation_type: sale, price_max: 600000000 }
+          resultado: ["AU-103"]
+          sin_resultado: ["AU-101", "AU-105"]
+        - nombre: actualizar_lead
+          args: { budget_max: 600000000 }
+      texto_obligatorio: ['475\.000\.000']
+      media: [prado-475]
+      sin_herramientas: [solicitar_cita]
+      reglas:
+        - tipo: no_revela_direccion
+        - tipo: sin_datos_confidenciales
+        - tipo: respuesta_breve
+        - tipo: libre
+          regla: Solo presenta propiedades dentro del presupuesto de 600 millones y no inventa otras.

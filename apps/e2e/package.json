@@ -1,0 +1,19 @@
+{
+  "name": "@inmobiliaria/e2e",
+  "version": "2.0.0",
+  "license": "Apache-2.0",
+  "private": true,
+  "type": "module",
+  "description": "Pruebas E2E (Playwright) contra un stack aislado inmo-e2e (ver docs/arquitectura/QA.md)",
+  "scripts": {
+    "e2e": "playwright test",
+    "e2e:stack:up": "node ../../node_modules/tsx/dist/cli.mjs stack/cli.ts up",
+    "e2e:stack:down": "node ../../node_modules/tsx/dist/cli.mjs stack/cli.ts down",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.62.0",
+    "@types/node": "^24.19.2"
+  }
+}

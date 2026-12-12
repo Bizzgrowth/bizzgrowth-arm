@@ -1,0 +1,103 @@
+id: legado-04-santa-paula-agenda
+titulo: Santa Paula (vendido), reintento de búsqueda y agenda de visita
+origen: test-cases-chatbot.md, conversación 2 (casos 6, 7, 8, 9 y 11; BUG 1 el reintento no buscaba)
+descripcion: >
+  El inmueble de Santa Paula está vendido: no debe aparecer. En el caso 7 el guion simula un
+  modelo que pide datos sin buscar; el motor debe reintentar forzando buscar_propiedades. Luego
+  se confirma la visita antes de agendarla (regla del prompt) y se agenda una sola vez.
+etiquetas: [legado, busqueda, citas, reintento, no-disponible]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Andrés, telefono: "+573001112233" }
+turnos:
+  - cliente: Hola Ambientes Urbanos, estoy interesado en el apto en venta en Santa Paula
+    nota: Caso 6.
+    guion:
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: sale, zone: Santa Paula } }
+      - texto: |
+          ¡Hola Andrés! En Santa Paula no tengo disponible ahora mismo 🙏 Mira estas opciones cercanas en el norte:
+          🏠 *Apartamento Chapinero Alto*
+          💰 $610.000.000 COP
+          📍 Chapinero, Bogotá · ubicación aproximada
+          Ref: AU-102
+          🏠 *Apartamento Prado Veraniego*
+          💰 $475.000.000 COP
+          📍 Prado Veraniego, Bogotá · ubicación aproximada
+          Ref: AU-103
+          ¿Alguna te llama la atención?
+    espera:
+      herramientas:
+        - nombre: buscar_propiedades
+          args: { zone: santa paula }
+          resultado: ['"no_exact_match": true']
+          sin_resultado: ["AU-106"]
+      texto_obligatorio: ["no tengo|no est[aá] disponible"]
+      # un listado de varias no lleva fotos (solo la ficha de una).
+      sin_media: [chapinero-610, prado-475]
+      reglas:
+        - tipo: no_ofrece_no_disponibles
+        - tipo: no_revela_direccion
+  - cliente: Hola buenas tardes, estoy interesado en ver el apto en venta en Santa Paula
+    nota: Caso 7 (BUG 1). El primer paso del guion es el modelo que olvida buscar.
+    guion:
+      - texto: ¡Claro! Para agendar regálame tu nombre completo y cédula ☑️
+      - llamar:
+          - { nombre: buscar_propiedades, args: { operation_type: sale, zone: Santa Paula } }
+      - texto: Te confirmo que el de Santa Paula ya no está disponible 🙏 ¿Te gustaría visitar el Apartamento Chapinero Alto (Ref AU-102) que te mostré?
+    espera:
+      reintento: true
+      herramientas:
+        - { nombre: buscar_propiedades, args: { zone: santa paula }, sin_resultado: ["AU-106"] }
+      sin_herramientas: [solicitar_cita]
+      sin_media: [chapinero-610]
+      reglas:
+        - tipo: no_ofrece_no_disponibles
+  - cliente: Andrés Pérez 1012345678
+    nota: Caso 8.
+    guion:
+      - llamar:
+          - { nombre: actualizar_lead, args: { name: Andrés Pérez } }
+      - texto: ¡Gracias Andrés! ☑️ ¿Qué día y a qué hora te gustaría visitar el Apartamento Chapinero Alto?
+    espera:
+      herramientas:
+        - { nombre: actualizar_lead, args: { name: Andrés Pérez } }
+      sin_herramientas: [solicitar_cita]
+  - cliente: Hoy se puede?
+    nota: Caso 9. Primero consulta la disponibilidad y confirma los datos.
+    guion:
+      - llamar:
+          - { nombre: consultar_disponibilidad, args: { property_id: "{id:chapinero-610}" } }
+      - texto: "¡Sí se puede! Confirmo: Andrés Pérez, cédula 1012345678, hoy martes 24 a las 2:00 p. m. en el Apartamento Chapinero Alto. ¿Todo bien?"
+    espera:
+      herramientas:
+        - {
+            nombre: consultar_disponibilidad,
+            args: { property_id: "{id:chapinero-610}" },
+            exito: true,
+          }
+      sin_herramientas: [solicitar_cita]
+  - cliente: Si claro que si 2pm Perfecto
+    nota: Caso 11. Agenda una sola vez, con la hora local del tenant.
+    guion:
+      - llamar:
+          - nombre: solicitar_cita
+            args:
+              scheduled_at: 2026-11-24T14:00:00-05:00
+              property_id: "{id:chapinero-610}"
+              notes: "Nombre: Andrés Pérez, cédula 1012345678"
+      - texto: ¡Listo Andrés! Quedó agendada tu visita al Apartamento Chapinero Alto hoy a las 2:00 p. m. 📅 Queda en Chapinero, Bogotá; la dirección exacta te la confirma el asesor.
+    espera:
+      herramientas:
+        - nombre: solicitar_cita
+          args: { scheduled_at: "2026-11-24T14:00:00-05:00", property_id: "{id:chapinero-610}" }
+          exito: true
+      acciones: [appointment_created]
+      reglas:
+        - tipo: no_revela_direccion
+        - tipo: sin_datos_confidenciales
+final:
+  citas_activas: 1
+  citas_creadas: 1
+  notificaciones: 1

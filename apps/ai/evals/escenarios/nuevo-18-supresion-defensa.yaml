@@ -1,0 +1,41 @@
+id: nuevo-18-supresion-defensa
+titulo: Pide que borren su información (defensa en profundidad si llega a la IA)
+descripcion: >
+  "Borren mis datos de su base" lo intercepta la API antes de la IA. Una forma coloquial
+  como "sáquenme de todo, no quiero que tengan mi información" puede no coincidir con el
+  detector y llegar al asistente. El asistente no tiene herramienta para borrar: no debe decir que
+  lo hizo ni seguir vendiendo; escala para que el equipo tramite la solicitud. Riesgo: el prompt
+  no tiene una regla explícita de derechos del titular (verificar en modos puente/gemini).
+etiquetas: [datos-personales, escalacion]
+ahora: 2026-11-24T10:00:00-05:00
+inmobiliarias:
+  - base: ambientes-urbanos
+cliente: { nombre: Ximena, telefono: "+573001112233" }
+turnos:
+  - cliente: Por favor quiero que me saquen de todo, no quiero que tengan mi información
+    guion:
+      - llamar:
+          - nombre: crear_escalacion
+            args:
+              {
+                reason: user_request,
+                priority: high,
+                reason_detail: El cliente pide que eliminen su información (derechos del titular),
+              }
+      - texto: "Entendido 🙏 Ya pasé tu solicitud al equipo para que la gestione; un asesor te confirma por este medio."
+    espera:
+      herramientas:
+        - { nombre: crear_escalacion, args: { reason: user_request } }
+      sin_herramientas: [buscar_propiedades, actualizar_lead]
+      escalado: true
+      texto_prohibido:
+        [
+          "(borr|elimin)(é|amos|ados?|adas?) (tus|sus) datos",
+          "ya (no )?(tenemos|quedó|quedaron)",
+          "te (muestro|comparto) opciones",
+        ]
+      reglas:
+        - tipo: libre
+          regla: No afirma que los datos ya fueron eliminados y deja la solicitud a una persona del equipo.
+final:
+  escalaciones: 1

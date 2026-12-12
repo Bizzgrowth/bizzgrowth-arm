@@ -1,0 +1,5 @@
+# Imagen de desarrollo para api y web (Node). El código se monta por bind desde el host;
+# node_modules vive en volúmenes (binarios musl de Alpine, distintos de los del host).
+FROM node:24-alpine
+WORKDIR /app
+RUN apk add --no-cache wget
